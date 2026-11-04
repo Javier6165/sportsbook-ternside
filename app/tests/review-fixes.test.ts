@@ -150,7 +150,7 @@ describe('Accumulator from the qualifying picks', () => {
     expect(plan[0].bet.potentialReturn).toBe('18.90')
   })
   it(`caps at ${ACCA_MAX} selections`, () => {
-    const groups = Array.from({ length: 6 }, (_, i) => single(`g${i}`, `ev-${i}`))
+    const groups = Array.from({ length: ACCA_MAX + 2 }, (_, i) => single(`g${i}`, `ev-${i}`))
     const { legs, out } = splitAcca(groups, never)
     expect(legs).toHaveLength(ACCA_MAX)
     expect(out).toHaveLength(2)
@@ -164,5 +164,33 @@ describe('Accumulator from the qualifying picks', () => {
   })
   it('fewer than two qualifying picks places nothing', () => {
     expect(planBets([single('a', 'football-02')], 'acca', '5', '')).toHaveLength(0)
+  })
+})
+
+import { fmtOdds as fo, setOddsFormat, toFractional } from '../src/domain/money'
+describe('Odds format (display only)', () => {
+  it.each([['2.00', 'evs'], ['2.10', '11/10'], ['3.40', '12/5'], ['1.50', '1/2'], ['1.80', '4/5'], ['6.50', '11/2']])('%s → %s', (d, f) => expect(toFractional(d)).toBe(f))
+  it('exact products stay decimal in fractional mode', () => {
+    setOddsFormat('fractional')
+    expect(fo('5.1084')).toBe('5.1084')
+    expect(fo('3.40')).toBe('12/5')
+    setOddsFormat('decimal')
+  })
+})
+
+describe('Partial Cash Out', () => {
+  const g = { id: 'pc', eventId: 'football-02', type: 'single' as const, legs: [{ marketId: 'RESULT_90', marketName: 'Match result', selectionId: 'HOME', label: 'Eastford', odds: '2.00', period: '90' }], odds: '2.00', stake: '10' }
+  const [p] = planBets([g], 'singles', '', '2026-10-20T18:00:00Z')
+  const placed = reducer({ ...INITIAL_STATE, groups: [g] }, { type: 'placed', bets: [p.bet], consumed: ['pc'], acca: false })
+  it('credits the part sold once and keeps the bet open on the rest', () => {
+    const s = reducer(placed, { type: 'cashOut', betId: p.bet.id, amount: '4.20', at: '', portion: 0.5 })
+    const b = s.bets.find((x) => x.id === p.bet.id)!
+    expect(s.available).toBe('94.20')
+    expect(b).toMatchObject({ status: 'open', stake: '5.00', potentialReturn: '10.00' })
+    expect(b.partials).toHaveLength(1)
+  })
+  it('refuses a partial that would leave under £1 on', () => {
+    const s = reducer(placed, { type: 'cashOut', betId: p.bet.id, amount: '8.00', at: '', portion: 0.95 })
+    expect(s).toBe(placed)
   })
 })

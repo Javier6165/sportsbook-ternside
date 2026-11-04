@@ -1,20 +1,24 @@
 import clsx from 'clsx'
-import { ChevronUp, Command, Plus, Radio, Search, Ticket, Trophy, User } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { ChevronUp, Command, Plus, Radio, Search, Ticket, Trophy, User, Sparkles, Layers } from 'lucide-react'
+import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { EVENTS } from '../data/catalog'
-import { D, fmtMoney, fmtOdds, grossReturn, isValidStake } from '../domain/money'
+import { EVENTS, eventById } from '../data/catalog'
+import { fmtMoney, fmtOdds } from '../domain/money'
 import { Betslip } from '../features/betslip/Betslip'
 import { useAccountNow, useStore } from '../state/store'
 import { CountUp } from '../ui/CountUp'
 import { FlyLayer, LAND_EVENT } from '../ui/fly'
 import { Wordmark } from '../ui/Wordmark'
 import { SideNav } from './SideNav'
+import { slipTotals } from '../state/slip'
+import { SGM_MAX, sgmQuote } from '../domain/sgm'
 import { useModal } from '../ui/useModal'
 import { SearchPanel } from '../features/search/SearchPanel'
 import { AccountClosed } from '../features/account/AccountClosed'
 import { RealityCheck } from '../features/account/RealityCheck'
+import { Assistant } from '../features/assistant/Assistant'
+import { NotificationBell } from '../features/account/Notifications'
 
 const NAV = [
   { to: '/sports', label: 'Sports', icon: Trophy },
@@ -25,21 +29,21 @@ const NAV = [
 
 const money = (n: number) => fmtMoney(n.toFixed(2))
 
-function Header({ onSearch, closed }: { onSearch: () => void; closed: boolean }) {
+function Header({ onSearch, onAsk, closed }: { onSearch: () => void; onAsk: () => void; closed: boolean }) {
   const { s } = useStore()
   const liveCount = EVENTS.filter((e) => e.status === 'live').length
   return (
     <header className="relative z-30 shrink-0 border-b border-black/[.04] bg-canvas/85 backdrop-blur-xl">
       {/* Desktop: the logo sits over the rail; everything else spans exactly the content column of <main>. */}
-      <div className="relative flex h-16 items-center px-4 @tab:px-8 @desk:h-[72px] @desk:px-0" style={{ '--rail': `${closed ? 0 : s.navOpen ? 268 : 76}px` } as React.CSSProperties}>
+      <div className="relative flex h-16 items-center px-4 @max-[24rem]:px-3 @tab:px-8 @desk:h-[72px] @desk:px-0" style={{ '--rail': `${closed ? 0 : s.navOpen ? 268 : 76}px` } as React.CSSProperties}>
         <Link to="/sports" className="shrink-0 rounded-md @desk:absolute @desk:left-6">
-          <Wordmark size={26} />
+          <Wordmark size={26} className="@max-[24rem]:!text-[21px]" />
         </Link>
         <div className="flex min-w-0 flex-1 transition-[margin] duration-300 @desk:ml-[var(--rail)]">
-        <div className="mx-auto flex w-full max-w-[1220px] items-center gap-3 @desk:gap-3 @desk:pr-8 @desk:pl-[max(2rem,calc(156px-var(--rail)-max(0px,(100cqw-var(--rail)-1220px)/2)))]">
+        <div className="mx-auto flex w-full max-w-[1220px] items-center gap-1.5 @tab:gap-3 @desk:gap-3 @desk:pr-8 @desk:pl-[max(2rem,calc(156px-var(--rail)-max(0px,(100cqw-var(--rail)-1220px)/2)))]">
         <nav aria-label="Primary" className={clsx('relative hidden rounded-full bg-chip p-1', !closed && '@desk:flex')}>
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} className="relative z-10 flex h-9 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-secondary transition-colors hover:text-ink aria-[current=page]:text-ink">
+            <NavLink key={n.to} to={n.to} className="relative z-10 flex h-9 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap text-secondary transition-colors hover:text-ink aria-[current=page]:text-ink">
               {({ isActive }) => (
                 <>
                   {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-surface shadow-[0_1px_3px_rgba(16,24,43,.14)]" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
@@ -55,7 +59,7 @@ function Header({ onSearch, closed }: { onSearch: () => void; closed: boolean })
           type="button"
           onClick={onSearch}
           hidden={closed}
-          className="ml-auto flex h-11 items-center gap-2.5 rounded-full bg-chip px-3.5 text-[14px] text-secondary transition-colors hover:bg-chip-hover @desk:ml-0 @desk:max-w-[280px] @desk:min-w-[180px] @desk:flex-1 @desk:px-4"
+          className="ml-auto flex size-10 items-center justify-center gap-2.5 rounded-full bg-chip text-[14px] text-secondary transition-colors hover:bg-chip-hover @tab:h-11 @tab:w-auto @tab:px-3.5 @desk:ml-0 @desk:justify-start @desk:max-w-[280px] @desk:min-w-[180px] @desk:flex-1 @desk:px-4"
           aria-label="Search teams, players or markets"
         >
           <Search size={18} className="text-ink" />
@@ -64,19 +68,26 @@ function Header({ onSearch, closed }: { onSearch: () => void; closed: boolean })
             <Command size={11} />K
           </span>
         </button>
+        {!closed && (
+          <button type="button" onClick={onAsk} aria-label="Ask Ternside" className="flex size-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-sel text-[14px] font-semibold text-sel-ink hover:brightness-95 @tab:h-11 @tab:w-auto @tab:px-3.5 @desk:px-4">
+            <Sparkles size={16} /> <span className="hidden @desk:inline">Ask</span>
+          </button>
+        )}
 
-        <div className="flex items-center gap-2 @desk:ml-auto @desk:gap-3 @desk:pl-10">
+        <div className="flex items-center gap-1.5 @tab:gap-2 @desk:ml-auto @desk:gap-3 @desk:pl-10">
           <Link to="/wallet" className="flex flex-col items-end rounded-lg px-1 leading-tight" aria-label={`Available balance ${fmtMoney(s.available)}, demo money`}>
-            <span className="text-[11px] font-semibold text-secondary">Demo funds</span>
-            <span className="font-display text-[17px] font-[760] tracking-[-0.02em] tnum">
+            <span className="text-[10.5px] font-semibold text-secondary @tab:text-[11px]">Demo funds</span>
+            <span className="font-display text-[15.5px] font-[760] tracking-[-0.02em] tnum @tab:text-[17px]">
               <CountUp value={Number(s.available)} format={money} />
             </span>
           </Link>
           <Link to="/wallet" className="hidden h-11 items-center gap-1.5 rounded-full bg-action px-4 text-[14px] font-semibold text-white hover:bg-action-hover @tab:flex">
             <Plus size={16} strokeWidth={2.6} /> Deposit
           </Link>
+          {!closed && <NotificationBell />}
           {!closed && <HeaderSlipButton />}
-          <Link to="/account" aria-label="Account" className="grid size-11 place-items-center rounded-full bg-ink text-white">
+          {/* Phones reach Account from the bottom bar, so the header keeps room for the essentials. */}
+          <Link to="/account" aria-label="Account" className="hidden size-11 place-items-center rounded-full bg-ink text-white @tab:grid">
             <span className="font-display text-[14px] font-[760]">SE</span>
           </Link>
         </div>
@@ -205,7 +216,18 @@ function SlipBar() {
   const { s, d } = useStore()
   const n = s.groups.length
   const pulse = useLanded()
-  const ret = s.groups.reduce((a, g) => (isValidStake(g.stake) ? a.plus(grossReturn(g.stake, g.odds)) : a), D(0))
+  // Same totals as the full betslip: singles, accumulator, system bets and free bets.
+  const t = slipTotals(s)
+  const ret = t.ret
+  // 2+ pre-match picks from one football match: offer them as a Bet Builder, priced together.
+  const combine = (() => {
+    const by = new Map<string, typeof s.groups>()
+    for (const g of s.groups) if (g.type === 'single' && !g.live) by.set(g.eventId, [...(by.get(g.eventId) ?? []), g])
+    const pick = [...by.values()].find((gs) => gs.length >= 2 && eventById(gs[0].eventId)?.sport === 'football' && eventById(gs[0].eventId)?.status === 'scheduled')
+    if (!pick || s.slipOpen) return null
+    const q = sgmQuote(pick[0].eventId, pick.slice(0, SGM_MAX).map((g) => g.legs[0]))
+    return q.ok ? { eventId: pick[0].eventId, n: Math.min(pick.length, SGM_MAX), odds: q.odds } : null
+  })()
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-[calc(100%+10px)] z-40 flex justify-center px-3 @desk:hidden">
       <span data-slip-target className="absolute bottom-4 left-1/2 size-1" aria-hidden="true" style={{ display: n ? 'none' : undefined }} />
@@ -225,9 +247,23 @@ function SlipBar() {
             </motion.span>
             <span className="flex flex-col items-start leading-tight">
               <span className="text-[15px] font-semibold">Betslip</span>
-              <span className="text-[12px] text-white/60">{ret.gt(0) ? `Return ${fmtMoney(ret)}` : 'Add a stake'}</span>
+              <span className="text-[12px] text-white/60">{ret.gt(0) ? `${t.system ? 'Up to' : 'Return'} ${fmtMoney(ret)} · stake ${t.freeUsed.length && t.stake.isZero() ? 'free bet' : fmtMoney(t.stake)}` : s.mode === 'acca' && !t.accaOk ? 'Accumulator needs 2 matches' : 'Add a stake'}</span>
             </span>
             <ChevronUp size={20} className="ml-auto" />
+          </motion.button>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {combine && (
+          <motion.button
+            key="combine"
+            initial={{ y: 10, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 10, opacity: 0 }}
+            onClick={() => (d({ type: 'patch', patch: { convertFocus: combine.eventId } }), d({ type: 'slip', open: true }))}
+            className="pointer-events-auto absolute bottom-[68px] flex h-10 items-center gap-1.5 rounded-full bg-surface px-4 text-[13px] font-semibold text-sel-ink shadow-[0_10px_28px_-12px_rgba(16,24,43,.55)] ring-1 ring-line"
+          >
+            <Layers size={15} /> Combine {combine.n} picks · Bet Builder {combine.odds}
           </motion.button>
         )}
       </AnimatePresence>
@@ -258,6 +294,7 @@ function MobileSlipSheet() {
   const close = () => d({ type: 'slip', open: false })
   const mobile = typeof window !== 'undefined' && !!document.querySelector('nav[aria-label="Primary"].grid') && (document.querySelector('nav[aria-label="Primary"].grid') as HTMLElement).getClientRects().length > 0
   const ref = useModal<HTMLDivElement>(s.slipOpen && mobile, close)
+  const drag = useDragControls()
   return (
     <AnimatePresence>
       {s.slipOpen && (
@@ -269,8 +306,17 @@ function MobileSlipSheet() {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+            // Drag down from the handle to close; the list inside still scrolls normally.
+            drag="y"
+            dragListener={false}
+            dragControls={drag}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.7 }}
+            onDragEnd={(_, info) => (info.offset.y > 110 || info.velocity.y > 650) && close()}
           >
-            <div className="absolute top-2 left-1/2 z-10 h-1 w-10 -translate-x-1/2 rounded-full bg-line-strong" />
+            <div onPointerDown={(e) => drag.start(e)} className="absolute inset-x-0 top-0 z-10 h-7 cursor-grab touch-none" aria-hidden="true">
+              <div className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-line-strong" />
+            </div>
             <Betslip onClose={close} />
           </motion.div>
         </motion.div>
@@ -286,6 +332,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mainRef = useRef<HTMLDivElement>(null)
   const loc = useLocation()
   const [search, setSearch] = useState(false)
+  const [ask, setAsk] = useState(false)
   // A break ends on the account clock (also after reload). Self-exclusion never ends on its own.
   const accountNow = useAccountNow()
   useEffect(() => {
@@ -308,6 +355,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
     setSearch(false)
+    setAsk(false)
+    // On phones the betslip is a full sheet: leaving a page closes it (desktop keeps its side panel).
+    if ((rootRef.current?.clientWidth ?? 0) < 1056) d({ type: 'slip', open: false })
   }, [loc.pathname])
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -323,7 +373,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div ref={rootRef} className="@container relative flex h-full w-full flex-col overflow-hidden bg-canvas">
       <FlyLayer rootRef={rootRef}>
-        <Header onSearch={() => setSearch(true)} closed={closed} />
+        <Header onSearch={() => setSearch(true)} onAsk={() => setAsk(true)} closed={closed} />
         <div className="flex min-h-0 flex-1">
           {!closed && <SideNav />}
           <main ref={mainRef} id="main" className="thin-scrollbar relative min-w-0 flex-1 overflow-y-auto">
@@ -338,7 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             )}
             {closed ? <AccountClosed /> : children}
-            <div className="h-24 @desk:h-28" />
+            <div className={s.groups.length ? 'h-40 @desk:h-28' : 'h-24 @desk:h-28'} />
           </main>
         </div>
         {!closed && (
@@ -355,6 +405,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {search && <SearchModal onClose={() => setSearch(false)} />}
         </AnimatePresence>
         {!closed && <RealityCheck />}
+        {!closed && <Assistant open={ask} onClose={() => setAsk(false)} />}
         <div id="overlay-root" className="pointer-events-none absolute inset-0 z-50" />
       </FlyLayer>
     </div>

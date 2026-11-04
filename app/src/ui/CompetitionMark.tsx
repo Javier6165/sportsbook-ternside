@@ -87,6 +87,10 @@ const BY_ID: Record<string, Mark> = {
   'riviera-masters': { kind: 'ball', color: '#0E7490' },
   'riviera-ladies': { kind: 'ball', color: '#9D174D' },
   'alpine-challenger': { kind: 'ball', color: '#9A3412' },
+  'premier-darts': { kind: 'flag', draw: FLAGS.England },
+  'nordic-hockey': { kind: 'flag', draw: FLAGS.Scandinavia },
+  'celtic-rugby': { kind: 'ball', color: '#14532D' },
+  'county-t20': { kind: 'flag', draw: FLAGS.England },
 }
 
 function Ball({ sport }: { sport: SportId }) {
@@ -104,6 +108,32 @@ function Ball({ sport }: { sport: SportId }) {
         <path d="M5.8 12h12.4M12 5.8v12.4M7.6 7.6c2 1.6 2 7.2 0 8.8M16.4 7.6c-2 1.6-2 7.2 0 8.8" stroke="#5a2a0c" strokeWidth=".9" fill="none" />
       </>
     )
+  if (sport === 'rugby')
+    return (
+      <>
+        <ellipse cx="12" cy="12" rx="7.4" ry="4.4" transform="rotate(-38 12 12)" fill="#F4EBDD" />
+        <path d="M9.6 14.4l4.8-4.8M10.8 11.6l1.6 1.6M12.2 10.2l1.6 1.6" stroke="#14532D" strokeWidth=".9" fill="none" />
+      </>
+    )
+  if (sport === 'cricket')
+    return (
+      <>
+        <circle cx="12" cy="12" r="6.2" fill="#B91C1C" />
+        <path d="M8.2 7.2c2.6 2.6 2.6 7 0 9.6M15.8 7.2c-2.6 2.6-2.6 7 0 9.6" stroke="#fde8e8" strokeWidth=".9" strokeDasharray="1 1" fill="none" />
+      </>
+    )
+  if (sport === 'darts')
+    return (
+      <>
+        <circle cx="12" cy="12" r="6.6" fill="#10182B" />
+        <circle cx="12" cy="12" r="4.6" fill="none" stroke="#C62828" strokeWidth="1.4" />
+        <circle cx="12" cy="12" r="1.6" fill="#2E7D32" />
+      </>
+    )
+  if (sport === 'icehockey')
+    return <ellipse cx="12" cy="12.6" rx="6.4" ry="3" fill="#0b0f19" stroke="#fff" strokeWidth=".7" />
+  if (sport === 'golf' || sport === 'racing')
+    return <circle cx="12" cy="12" r="5.6" fill="#fff" />
   return (
     <>
       <circle cx="12" cy="12" r="6.2" fill="#fff" />

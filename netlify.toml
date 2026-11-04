@@ -6,6 +6,14 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# Only the dedicated portfolio entry permits these parent sites. The normal
+# sportsbook's headers and routes are unchanged. Takes effect after publication.
+[[headers]]
+  for = "/portfolio.html"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'self' https://javierortizalmagro.com https://www.javierortizalmagro.com https://javier-ortiz-portfolio.malapipa.chatgpt.site"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
 [[headers]]
   for = "/assets/*"
   [headers.values]

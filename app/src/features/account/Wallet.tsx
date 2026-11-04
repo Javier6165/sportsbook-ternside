@@ -70,7 +70,7 @@ function Deposit() {
         <CreditCard size={18} className="text-secondary" />
         <span className="flex-1">
           <span className="block font-semibold">Demo debit card</span>
-          <span className="block text-[12px] text-secondary">Fictional method · no card details are ever collected</span>
+          <span className="block text-[12px] text-secondary">Instant · no fees</span>
         </span>
         <Check size={16} className="text-action" />
       </div>
@@ -142,11 +142,19 @@ function Withdraw() {
 
 const ICON = { opening_balance: HandCoins, stake: Ticket, return: Ticket, void_return: RotateCcw, cash_out: HandCoins, deposit: ArrowDownLeft, withdrawal: ArrowUpRight, free_bet: Gift } as const
 
+const dayFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' })
+const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' })
+
 export function Wallet() {
   const { s, d } = useStore()
   const now = useAccountNow()
   const reserved = s.withdrawals.filter((w) => w.status === 'pending').reduce((t, w) => t.plus(w.amount), D(0))
   const atStake = s.bets.filter((b) => b.status === 'open').reduce((t, b) => t.plus(b.stake), D(0))
+  const [kind, setKind] = useState<'all' | 'bets' | 'money'>('all')
+  const [shown, setShown] = useState(20)
+  // Newest first, grouped by day; filter to bets or to money in and out.
+  const list = [...s.ledger].sort((a, b) => b.at.localeCompare(a.at)).filter((e) => kind === 'all' || (kind === 'bets' ? !!e.betId : !e.betId))
+  const days = [...list.slice(0, shown).reduce((m, e) => m.set(dayFmt.format(new Date(e.at)), [...(m.get(dayFmt.format(new Date(e.at))) ?? []), e]), new Map<string, typeof list>())]
   return (
     <div className="mx-auto max-w-[1220px] px-4 pt-6 @tab:px-8 @tab:pt-10">
       <motion.header initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ease }}>
@@ -208,32 +216,55 @@ export function Wallet() {
             <Gauge size={14} /> Deposit limits
           </Link>
         </div>
-        <ul className="mt-3">
-          {s.ledger.map((e) => {
-            const I = ICON[e.type]
-            const pos = D(e.delta).gt(0)
-            return (
-              <li key={e.id} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
-                <span className={clsx('grid size-9 shrink-0 place-items-center rounded-full', pos ? 'bg-won text-won-ink' : 'bg-chip text-secondary')}>
-                  <I size={16} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-semibold">{e.label}</span>
-                  <span className="block text-[12px] text-secondary">{fmtTime(e.at)}</span>
-                </span>
-                {e.betId && (
-                  <Link to={`/bets/${e.betId}`} className="hidden text-[12.5px] font-semibold text-sel-ink hover:underline @tab:block">
-                    View bet
-                  </Link>
-                )}
-                <span className={clsx('w-24 text-right font-display text-[17px] font-[760] tracking-[-0.02em] tnum', pos ? 'text-won-ink' : 'text-ink')}>
-                  {pos ? '+' : ''}
-                  {fmtMoney(e.delta)}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+        <div role="group" aria-label="Activity type" className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1">
+          {(['all', 'bets', 'money'] as const).map((k) => (
+            <button key={k} aria-pressed={kind === k} onClick={() => (setKind(k), setShown(20))} className={clsx('h-10 shrink-0 rounded-full px-3.5 text-[13px] font-semibold', kind === k ? 'bg-ink text-white' : 'bg-chip text-ink hover:bg-chip-hover')}>
+              {k === 'all' ? 'Everything' : k === 'bets' ? 'Bets' : 'Deposits & withdrawals'}
+            </button>
+          ))}
+        </div>
+        {days.map(([day, items]) => (
+          <div key={day} className="mt-4">
+            <h4 className="text-[12px] font-bold tracking-[.08em] text-muted uppercase">{day}</h4>
+            <ul className="mt-1">
+              {items.map((e) => {
+                const I = ICON[e.type]
+                const pos = D(e.delta).gt(0)
+                const body = (
+                  <>
+                    <span className={clsx('grid size-9 shrink-0 place-items-center rounded-full', pos ? 'bg-won text-won-ink' : 'bg-chip text-secondary')}>
+                      <I size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-semibold">{e.label}</span>
+                      <span className="block text-[12px] text-secondary">{timeFmt.format(new Date(e.at))}</span>
+                    </span>
+                    <span className={clsx('w-24 text-right font-display text-[17px] font-[760] tracking-[-0.02em] tnum', pos ? 'text-won-ink' : 'text-ink')}>
+                      {pos ? '+' : ''}
+                      {fmtMoney(e.delta)}
+                    </span>
+                  </>
+                )
+                return (
+                  <li key={e.id} className="border-t border-line first:border-t-0">
+                    {e.betId ? (
+                      <Link to={`/bets/${e.betId}`} className="flex items-center gap-3 py-3 hover:bg-chip/50" aria-label={`${e.label}, ${fmtMoney(e.delta)} — view bet`}>
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="flex items-center gap-3 py-3">{body}</div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+        {list.length > shown && (
+          <button onClick={() => setShown((n) => n + 30)} className="mt-3 h-11 w-full rounded-full bg-chip text-[13.5px] font-semibold hover:bg-chip-hover">
+            Show more · {list.length - shown} earlier
+          </button>
+        )}
       </section>
     </div>
   )

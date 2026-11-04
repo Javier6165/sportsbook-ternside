@@ -5,6 +5,9 @@ import { INITIAL_BETS, INITIAL_LEDGER, type AcceptedBet, type LedgerEntry } from
 import { evaluate, type Scenario } from '../domain/builder'
 import { grossReturn } from '../domain/money'
 import { issueFreeBet } from '../domain/promos'
+import { ewReturn, placeOdds, settleEachWay } from '../domain/eachway'
+import { byPrice } from '../data/racing'
+import { eventById } from '../data/catalog'
 import type { Action, State } from '../state/store'
 
 const BUILDER_ID = 'TS-NB34X0'
@@ -296,3 +299,90 @@ SCENES.push(
   },
 )
 
+
+// —— Advanced bet types ————————————————————————————————————————————————————————
+
+const TRIXIE_ID = 'TS-TRX1E3'
+const trixieLeg = (eventId: string, eventLabel: string, label: string, odds: string) => ({ eventId, eventLabel, marketName: 'Match result', selectionId: 'HOME', label, period: '90 min + stoppage', odds })
+const trixie: AcceptedBet = {
+  id: TRIXIE_ID,
+  type: 'acca',
+  legs: [trixieLeg('football-cc-02', 'Porto Alcázar v Dynamo Kervin', 'Porto Alcázar', '1.95'), trixieLeg('football-cc-03', 'Olympique Sauveterre v AC Brenna', 'Olympique Sauveterre', '2.45'), trixieLeg('football-cc-04', 'Lindholm IF v Castelbruno', 'Lindholm IF', '2.20')],
+  odds: '10.5105',
+  stake: '6.00',
+  potentialReturn: '37.47',
+  placedAt: '2026-10-20T17:20:00Z',
+  status: 'open',
+  rules: 'RULES-GB-01 · rev 0.5',
+  system: { id: 'trixie', name: 'Trixie', unit: '1.50', lines: 4, sizes: [2, 3] },
+}
+
+SCENES.push({
+  id: 'system',
+  title: 'System bet settled',
+  detail: 'A £1.50 Trixie (4 bets, £6) on three Continental Cup matches. Two win, one doesn’t: only the double with both winners pays — £6.44 back from £6.',
+  build: () => ({
+    available: '94.00',
+    bets: [trixie, ...INITIAL_BETS],
+    ledger: [{ id: `stake-${TRIXIE_ID}`, type: 'stake', delta: '-6.00', betId: TRIXIE_ID, at: trixie.placedAt, label: 'Stake · Trixie (4 × £1.50)' }, ...INITIAL_LEDGER],
+  }),
+  route: `/bets/${TRIXIE_ID}`,
+  steps: [
+    {
+      label: 'Full time: 2 of 3 win',
+      action: { type: 'settle', betId: TRIXIE_ID, status: 'won', settlement: { odds: '', gross: '0', reason: '', at: '2026-10-20T20:55:00Z', legResults: { 'football-cc-02:HOME': 'won', 'football-cc-03:HOME': 'lost', 'football-cc-04:HOME': 'won' } } },
+      on: (s) => s.bets.some((b) => b.id === TRIXIE_ID && b.status !== 'open'),
+    },
+  ],
+})
+
+// Each way (R13): £5 each way on the second favourite in the 19:15 at Hallam Park. It finishes
+// second, so the place part pays at 1/5 of the odds and the win part loses.
+const EW_ID = 'TS-EW2ND'
+const ewRace = byPrice(eventById('race-hallam-park-1915')!)
+const ewHorse = ewRace[1]
+const ewTerms = eventById('race-hallam-park-1915')!.race!.terms!
+const ewBet: AcceptedBet = {
+  id: EW_ID,
+  type: 'single',
+  legs: [{ eventId: 'race-hallam-park-1915', eventLabel: '19:15 Hallam Park', marketName: 'Win or each way', selectionId: `R${ewHorse.no}`, label: ewHorse.name, period: eventById('race-hallam-park-1915')!.markets[0].period, odds: ewHorse.odds }],
+  odds: ewHorse.odds,
+  stake: '10.00',
+  potentialReturn: ewReturn('5.00', ewHorse.odds, ewTerms).toFixed(2),
+  placedAt: '2026-10-20T17:50:00Z',
+  status: 'open',
+  rules: 'RULES-GB-01 · rev 0.5',
+  eachWay: { ...ewTerms, unit: '5.00' },
+}
+const ewSettled = settleEachWay('5.00', ewHorse.odds, ewTerms, 2)
+
+SCENES.push({
+  id: 'each-way',
+  title: 'Each way: placed 2nd',
+  detail: `£5 each way (£10) on ${ewHorse.name} at ${ewHorse.odds} in the 19:15 at Hallam Park. It finishes second: the place bet pays at ${ewTerms.num}/${ewTerms.den} of the odds, the win bet loses — £${ewSettled.gross.toFixed(2)} back.`,
+  build: () => ({
+    available: '90.00',
+    bets: [ewBet, ...INITIAL_BETS],
+    ledger: [{ id: `stake-${EW_ID}`, type: 'stake', delta: '-10.00', betId: EW_ID, at: ewBet.placedAt, label: 'Stake · 19:15 Hallam Park (£5 each way)' }, ...INITIAL_LEDGER],
+  }),
+  route: `/bets/${EW_ID}`,
+  steps: [
+    {
+      label: 'Result: finishes 2nd',
+      action: {
+        type: 'settle',
+        betId: EW_ID,
+        status: ewSettled.status,
+        settlement: {
+          odds: placeOdds(ewHorse.odds, ewTerms).toDecimalPlaces(2).toFixed(2),
+          gross: ewSettled.gross.toFixed(2),
+          reason: `${ewHorse.name} finished 2nd. The place bet paid £${ewSettled.gross.toFixed(2)} (£5 at ${placeOdds(ewHorse.odds, ewTerms).toDecimalPlaces(2).toFixed(2)}); the win bet lost.`,
+          at: '2026-10-20T18:19:00Z',
+          legResults: { [`R${ewHorse.no}`]: 'won' },
+          position: 2,
+        },
+      },
+      on: (s) => s.bets.some((b) => b.id === EW_ID && b.status !== 'open'),
+    },
+  ],
+})

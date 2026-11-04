@@ -1,7 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import { EVENTS, eventById, type SportEvent, type SportId } from '../data/catalog'
-import { INITIAL_BETS, INITIAL_LEDGER, type AcceptedBet, type LedgerEntry, type Settlement } from '../domain/bets'
-import { D, parseAmount } from '../domain/money'
+import { EVENTS, eventById, type Market, type SportEvent, type SportId } from '../data/catalog'
+import { basketballLiveMarkets, footballLiveMarkets, tennisLiveMarkets } from '../data/markets'
+import { HISTORY_BETS, HISTORY_LEDGER } from '../domain/history'
+import type { League, LeagueRow } from '../domain/social'
+import { INITIAL_BETS, INITIAL_LEDGER, legKey, type AcceptedBet, type LedgerEntry, type Settlement } from '../domain/bets'
+import { D, grossReturn, parseAmount, setOddsFormat } from '../domain/money'
+import { settleSystem } from '../domain/systems'
 import { promoById, rewardsOnSettle, qualifiesTwoUp, twoUpPayout, type FreeBet, type PromoEntry, type PromoId } from '../domain/promos'
 import { applySim, type F01Phase } from '../demo/sim'
 import type { DepositRecord, LimitKey } from '../domain/limits'
@@ -27,6 +31,8 @@ export interface DraftGroup {
   live?: boolean
   /** a free bet chosen for this selection (replaces the cash stake) */
   freeBetId?: string
+  /** racing and golf: win and place, stake doubled (needs each-way terms on the market) */
+  eachWay?: boolean
 }
 
 export type { F01Phase }
@@ -49,6 +55,8 @@ export interface State {
   groups: DraftGroup[]
   mode: 'singles' | 'acca'
   accaStake: string
+  /** 'acca' or a system bet id (fold-2, trixie, yankee…) */
+  accaKind: string
   favourites: string[]
   view: ViewMode
   slipOpen: boolean
@@ -80,6 +88,18 @@ export interface State {
   /** Reality check reminder interval in minutes (0 = off) */
   realityCheckMin: 0 | 30 | 60
   realityOpen: boolean
+  /** match whose same-game picks the betslip should offer to combine, opened from the match page */
+  convertFocus: string | null
+  /** appear in the public Predictor table (off by default) */
+  socialPublic: boolean
+  /** Private Predictor leagues the customer created or joined (Sunday League is always there) */
+  leagues: League[]
+  /** Friends who joined a league from an invite, by league id */
+  leagueJoins: Record<string, LeagueRow[]>
+  /** display only; settlement always uses decimal prices */
+  oddsFormat: 'decimal' | 'fractional'
+  /** notifications already seen */
+  notesSeen: string[]
   marketingEmail: boolean
   marketingSms: boolean
 }
@@ -89,6 +109,7 @@ const initial: State = {
   groups: [],
   mode: 'singles',
   accaStake: '',
+  accaKind: 'acca',
   favourites: [],
   view: 'full',
   slipOpen: false,
@@ -114,6 +135,12 @@ const initial: State = {
   hub: 'for-you',
   realityCheckMin: 0,
   realityOpen: false,
+  convertFocus: null,
+  socialPublic: false,
+  leagues: [],
+  leagueJoins: {},
+  oddsFormat: 'decimal',
+  notesSeen: [],
   marketingEmail: false,
   marketingSms: false,
 }
@@ -127,6 +154,7 @@ export type Action =
   | { type: 'clear' }
   | { type: 'stake'; groupId: string; value: string }
   | { type: 'accaStake'; value: string }
+  | { type: 'accaKind'; kind: string }
   | { type: 'mode'; mode: State['mode'] }
   | { type: 'acceptPrice'; groupId: string; odds: string }
   | { type: 'favourite'; eventId: string }
@@ -136,7 +164,7 @@ export type Action =
   | { type: 'nav'; open: boolean }
   | { type: 'placed'; bets: AcceptedBet[]; consumed: string[]; acca: boolean }
   | { type: 'settle'; betId: string; status: 'won' | 'lost' | 'void'; settlement: Settlement }
-  | { type: 'cashOut'; betId: string; amount: string; at: string }
+  | { type: 'cashOut'; betId: string; amount: string; at: string; portion?: number }
   | { type: 'reset' }
   | { type: 'load'; state: Partial<State> }
   | { type: 'f01'; phase: F01Phase }
@@ -151,11 +179,14 @@ export type Action =
   | { type: 'exclude'; at: string }
   | { type: 'advanceAccount'; hours: number }
   | { type: 'patch'; patch: Partial<State> }
+  | { type: 'leagueAdd'; league: League }
+  | { type: 'leagueJoin'; leagueId: string; row: LeagueRow }
   | { type: 'pendingStart'; op: NonNullable<State['pendingOp']> }
   | { type: 'pendingResolve' }
   | { type: 'convertToBuilder'; groupIds: string[]; odds: string }
   | { type: 'promoJoin'; id: PromoId; at: string }
   | { type: 'useFreeBet'; groupId: string; freeBetId: string | null }
+  | { type: 'eachWay'; groupId: string; on: boolean }
   | { type: 'predictorSave'; picks: Record<string, [number, number]>; at: string }
   | { type: 'earlyPayout'; betId: string; at: string }
   | { type: 'offersOnHome'; on: boolean }
@@ -190,6 +221,8 @@ export function reducer(s: State, a: Action): State {
       return { ...s, groups: s.groups.map((g) => (g.id === a.groupId ? { ...g, stake: a.value } : g)) }
     case 'accaStake':
       return { ...s, accaStake: a.value }
+    case 'accaKind':
+      return { ...s, accaKind: a.kind }
     case 'mode':
       return { ...s, mode: a.mode }
     case 'acceptPrice':
@@ -235,6 +268,14 @@ export function reducer(s: State, a: Action): State {
     case 'settle': {
       const bet = s.bets.find((b) => b.id === a.betId)
       if (!bet || bet.status !== 'open') return s // one terminal resolution only
+      // System bets settle line by line from each selection's result; the total is the sum of lines.
+      if (bet.system && a.settlement.legResults && !a.settlement.lines) {
+        const def = { id: bet.system.id, name: bet.system.name, sizes: bet.system.sizes, blurb: '' }
+        const res = bet.legs.map((l) => a.settlement.legResults![legKey(l)] ?? a.settlement.legResults![l.selectionId] ?? 'lost')
+        const r = settleSystem(def, bet.legs.map((l) => l.odds), res, bet.system.unit)
+        const allVoid = res.every((x) => x === 'void')
+        return reducer(s, { ...a, status: allVoid ? 'void' : r.gross.gt(0) ? 'won' : 'lost', settlement: { ...a.settlement, gross: r.gross.toFixed(2), lines: r.detail, reason: allVoid ? 'Every selection was void, so every line returned its stake.' : `${r.winning} of ${r.lines} lines paid.` } })
+      }
       const gross = D(a.settlement.gross)
       if (s.restriction === 'excluded') {
         // R11: a later return is credited and immediately set aside for the administrative refund — never playable.
@@ -273,6 +314,18 @@ export function reducer(s: State, a: Action): State {
     case 'cashOut': {
       const bet = s.bets.find((b) => b.id === a.betId)
       if (!bet || bet.status !== 'open') return s
+      // Partial Cash Out: credit the amount once, keep the bet open on the stake that's left (≥ £1).
+      if (a.portion && a.portion > 0 && a.portion < 1) {
+        const sold = D(bet.stake).times(a.portion).toDecimalPlaces(2)
+        const left = D(bet.stake).minus(sold)
+        if (left.lt(1) || bet.freeBet || bet.system) return s
+        return {
+          ...s,
+          available: D(s.available).plus(a.amount).toFixed(2),
+          bets: s.bets.map((b) => (b.id === a.betId ? { ...b, stake: left.toFixed(2), potentialReturn: grossReturn(left.toFixed(2), b.odds).toFixed(2), partials: [...(b.partials ?? []), { amount: D(a.amount).toFixed(2), stake: sold.toFixed(2), at: a.at }] } : b)),
+          ledger: [{ id: `pco-${bet.id}-${(bet.partials?.length ?? 0) + 1}`, type: 'cash_out', delta: D(a.amount).toFixed(2), betId: bet.id, at: a.at, label: `Partial Cash Out (${fmtGBP(sold.toFixed(2))} of stake) · ${bet.legs[0].eventLabel}` }, ...s.ledger],
+        }
+      }
       return {
         ...s,
         available: D(s.available).plus(a.amount).toFixed(2),
@@ -369,8 +422,11 @@ export function reducer(s: State, a: Action): State {
     }
     case 'useFreeBet': {
       if (a.freeBetId && (!s.freeBets.some((f) => f.id === a.freeBetId && f.status === 'available') || s.groups.some((g) => g.freeBetId === a.freeBetId && g.id !== a.groupId))) return s
-      return { ...s, groups: s.groups.map((g) => (g.id === a.groupId ? { ...g, freeBetId: a.freeBetId ?? undefined } : g)) }
+      return { ...s, groups: s.groups.map((g) => (g.id === a.groupId ? { ...g, freeBetId: a.freeBetId ?? undefined, eachWay: a.freeBetId ? false : g.eachWay } : g)) }
     }
+    case 'eachWay':
+      // Free bets are win-only: turning each way on puts the stake back to cash.
+      return { ...s, groups: s.groups.map((g) => (g.id === a.groupId ? { ...g, eachWay: a.on, freeBetId: a.on ? undefined : g.freeBetId } : g)) }
     case 'predictorSave':
       if (s.restriction !== 'none') return s
       return { ...s, predictor: { picks: a.picks, submittedAt: a.at }, promos: s.promos.predictor ? s.promos : { ...s.promos, predictor: { joinedAt: a.at } } }
@@ -387,6 +443,12 @@ export function reducer(s: State, a: Action): State {
       return { ...s, hub: a.hub }
     case 'patch':
       return { ...s, ...a.patch }
+    case 'leagueAdd':
+      return s.leagues.some((l) => l.id === a.league.id) ? s : { ...s, leagues: [...s.leagues, a.league] }
+    case 'leagueJoin': {
+      const had = s.leagueJoins[a.leagueId] ?? []
+      return had.some((r) => r.id === a.row.id) ? s : { ...s, leagueJoins: { ...s.leagueJoins, [a.leagueId]: [...had, a.row] } }
+    }
     case 'pendingStart':
       // Nothing moves yet: confirmed balance stays, the attempt is frozen under its ID.
       return { ...s, pendingOp: a.op, nextPlacement: 'normal' }
@@ -413,7 +475,10 @@ function load(): State {
     if (!raw) return initial
     const parsed = JSON.parse(raw)
     if (parsed?.v !== 3) return initial
-    const st = { ...initial, ...parsed.state, slipOpen: false, realityOpen: false }
+    const st: State = { ...initial, ...parsed.state, slipOpen: false, realityOpen: false }
+    // Past history is generated, not the visitor's own: always use the current version of it.
+    st.bets = [...st.bets.filter((b) => !b.id.startsWith('TS-H')), ...HISTORY_BETS]
+    st.ledger = [...st.ledger.filter((e) => !e.id.startsWith('h-')), ...HISTORY_LEDGER]
     applySim(st.f01)
     return st
   } catch {
@@ -423,18 +488,30 @@ function load(): State {
 
 const Ctx = createContext<{ s: State; d: React.Dispatch<Action> } | null>(null)
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [s, d] = useReducer(reducer, undefined, load)
+export function StoreProvider({ children, persistent = true, initialState, liveClock = true }: { children: ReactNode; persistent?: boolean; initialState?: State; liveClock?: boolean }) {
+  const [s, d] = useReducer(reducer, undefined, () => {
+    if (initialState) {
+      const state = structuredClone(initialState)
+      applySim(state.f01)
+      return state
+    }
+    if (persistent) return load()
+    applySim('pre')
+    return structuredClone(initial)
+  })
+  // The odds format is a display preference read by fmtOdds during render.
+  setOddsFormat(s.oddsFormat)
   useEffect(() => {
+    if (!persistent) return
     try {
       localStorage.setItem(KEY, JSON.stringify({ v: 3, state: s }))
     } catch {
       /* storage unavailable: session-only */
     }
-  }, [s])
+  }, [s, persistent])
   return (
     <Ctx.Provider value={useMemo(() => ({ s, d }), [s])}>
-      <LiveProvider>{children}</LiveProvider>
+      <LiveProvider enabled={liveClock}>{children}</LiveProvider>
     </Ctx.Provider>
   )
 }
@@ -452,15 +529,16 @@ interface LiveCtx {
 }
 const LiveContext = createContext<LiveCtx>({ tick: 0, elapsed: 0 })
 
-function LiveProvider({ children }: { children: ReactNode }) {
+function LiveProvider({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const start = useRef(Date.now())
   const [v, setV] = useState<LiveCtx>({ tick: 0, elapsed: 0 })
   useEffect(() => {
+    if (!enabled) return
     const id = setInterval(() => {
       setV((p) => ({ tick: p.tick + 1, elapsed: Math.floor((Date.now() - start.current) / 1000) }))
     }, 1000)
     return () => clearInterval(id)
-  }, [])
+  }, [enabled])
   return <LiveContext.Provider value={v}>{children}</LiveContext.Provider>
 }
 
@@ -482,6 +560,35 @@ export function mainPrices(ev: SportEvent, tick: number): string[] {
   return ev.live.path[idx]
 }
 
+/** Live minute on the session clock (snapshot-driven matches stay frozen). */
+export const liveMinute = (ev: SportEvent, tick: number) => (ev.live?.minute == null ? 45 : ev.live.frozen ? ev.live.minute : Math.min(90, ev.live.minute + Math.floor(tick / 60)))
+
+const liveCache = new Map<string, Market[]>()
+/**
+ * Every in-play market for this moment, derived from one state: score, minute and the current main price.
+ * Cached per state, so a price only changes when the match does.
+ */
+export function liveMarketsAt(ev: SportEvent, tick: number): Market[] {
+  if (ev.status !== 'live' || !ev.live) return []
+  const prices = mainPrices(ev, tick)
+  const minute = liveMinute(ev, tick)
+  const key = `${ev.id}|${minute}|${prices.join(',')}|${ev.live.score.join('-')}`
+  const hit = liveCache.get(key)
+  if (hit) return hit
+  const out = ev.sport === 'football' ? footballLiveMarkets(ev, { minute, prices }) : ev.sport === 'tennis' ? tennisLiveMarkets(ev) : basketballLiveMarkets(ev, prices)
+  if (liveCache.size > 400) liveCache.clear()
+  liveCache.set(key, out)
+  return out
+}
+
+/** Right after the main price moves (an incident), secondary in-play markets pause for a few seconds. */
+export function liveSuspended(ev: SportEvent, tick: number) {
+  if (ev.status !== 'live' || !ev.live || ev.live.frozen) return false
+  const h = hash(ev.id)
+  const every = 7 + (h % 5)
+  return (tick + (h % every)) % every < 3
+}
+
 export function useLiveEvent(ev: SportEvent) {
   const { tick, elapsed } = useLiveClock()
   const prices = mainPrices(ev, tick)
@@ -494,9 +601,12 @@ export function currentOdds(group: DraftGroup, tick: number) {
   if (group.type !== 'single') return group.odds
   const ev = eventById(group.eventId)
   if (!ev || ev.status !== 'live') return group.odds
-  const idx = ev.markets[0].selections.findIndex((x) => x.id === group.legs[0].selectionId)
-  if (group.legs[0].marketId !== ev.markets[0].id || idx < 0) return group.odds
-  return mainPrices(ev, tick)[idx]
+  const leg = group.legs[0]
+  const idx = ev.markets[0].selections.findIndex((x) => x.id === leg.selectionId)
+  if (leg.marketId === ev.markets[0].id && idx >= 0) return mainPrices(ev, tick)[idx]
+  // Any other in-play market: the same derived state as the match page, so the slip asks to accept a change.
+  const m = liveMarketsAt(ev, tick).find((x) => x.id === leg.marketId)
+  return m?.selections.find((x) => x.id === leg.selectionId)?.odds ?? group.odds
 }
 
 export const liveEvents = () => EVENTS.filter((e) => e.status === 'live')

@@ -1,11 +1,12 @@
 import { EXTRA_COMPETITIONS, buildExtraEvents } from './catalog-extra'
+import { basketballMarkets, footballMarkets, matchSportMarkets, tennisMarkets, type MarketGroup } from './markets'
 
 // Fictional catalogue. All teams, players, competitions and prices are invented.
 // football-01 (and the tennis-01 / basketball-01 / football-02 / football-03 prices)
 // come from Astra's fixtures.json; the rest widens the catalogue so the product
 // reads like a real sportsbook instead of a five-match mock-up.
 
-export type SportId = 'football' | 'tennis' | 'basketball'
+export type SportId = 'football' | 'racing' | 'tennis' | 'basketball' | 'golf' | 'darts' | 'icehockey' | 'rugby' | 'cricket'
 
 export type CrestShape = 'shield' | 'round' | 'hex' | 'diamond' | 'badge'
 export type CrestPattern = 'solid' | 'stripes' | 'half' | 'sash' | 'hoops' | 'chevron' | 'quarters' | 'band'
@@ -38,6 +39,14 @@ export interface Market {
   name: string
   period: string
   selections: Selection[]
+  /** category on the match page */
+  group?: MarketGroup
+  /** plain-English rule for generated markets */
+  rule?: string
+  /** main line: shown in Popular */
+  hot?: boolean
+  /** Each-way terms (racing, golf outrights) */
+  ew?: import('../domain/eachway').EwTerms
 }
 
 export interface LiveState {
@@ -77,6 +86,8 @@ export interface SportEvent {
   popular?: boolean
   /** Outright (competition-winner) market, not a match */
   outright?: boolean
+  /** Horse race: racecard, each-way terms and (once run) the result */
+  race?: import('./racing').RaceInfo
   /** Plain-language read of why the prices sit where they do (AI-style summary, authored for the demo). */
   brief?: string[]
 }
@@ -91,8 +102,14 @@ export interface Competition {
 
 export const SPORTS: { id: SportId; name: string }[] = [
   { id: 'football', name: 'Football' },
+  { id: 'racing', name: 'Horse racing' },
   { id: 'tennis', name: 'Tennis' },
   { id: 'basketball', name: 'Basketball' },
+  { id: 'golf', name: 'Golf' },
+  { id: 'darts', name: 'Darts' },
+  { id: 'icehockey', name: 'Ice hockey' },
+  { id: 'rugby', name: 'Rugby union' },
+  { id: 'cricket', name: 'Cricket' },
 ]
 
 const CORE_COMPETITIONS: Competition[] = [
@@ -189,15 +206,17 @@ function btts(y: string, n: string): Market {
     ],
   }
 }
-function doubleChance(hd: string, ha: string, da: string): Market {
+function doubleChance(hd: string, ha: string, da: string, home?: Participant, away?: Participant): Market {
+  const h = home ? shortName(home.name) : 'Home'
+  const a = away ? shortName(away.name) : 'Away'
   return {
     id: 'DOUBLE_CHANCE_90',
     name: 'Double chance',
     period: REG,
     selections: [
-      { id: 'DC_HD', label: 'Home or draw', odds: hd },
-      { id: 'DC_HA', label: 'Home or away', odds: ha },
-      { id: 'DC_DA', label: 'Draw or away', odds: da },
+      { id: 'DC_HD', label: `${h} or draw`, odds: hd },
+      { id: 'DC_HA', label: `${h} or ${a}`, odds: ha },
+      { id: 'DC_DA', label: `Draw or ${a}`, odds: da },
     ],
   }
 }
@@ -224,7 +243,7 @@ function football(
   more: Partial<SportEvent> = {},
 ): SportEvent {
   const markets = [result(...r, home, away)]
-  if (extra.dc) markets.push(doubleChance(...extra.dc))
+  if (extra.dc) markets.push(doubleChance(...extra.dc, home, away))
   if (extra.tot) markets.push(totals(...extra.tot))
   if (extra.bt) markets.push(btts(...extra.bt))
   return { id, sport: 'football', competitionId, home, away, startsAt, status: 'scheduled', markets, ...more }
@@ -261,7 +280,7 @@ const CORE_EVENTS: SportEvent[] = [
         period: REG,
         selections: [{ id: 'PLAYER_2_SOT', label: 'Daniel Costa — 2+ shots on target', odds: '1.90' }],
       },
-      doubleChance('1.28', '1.38', '1.75'),
+      doubleChance('1.28', '1.38', '1.75', T.northbridge, T.southport),
       btts('1.72', '2.05'),
       {
         id: 'ANYTIME_SCORER_90',
@@ -484,165 +503,40 @@ const CORE_EVENTS: SportEvent[] = [
   },
 ]
 
-// —— Football depth: secondary markets derived from each match’s own prices, so they stay coherent ——
-const px = (p: number, margin = 1.065) => {
-  const o = 1 / (Math.min(0.97, Math.max(0.02, p)) * margin)
-  const step = o < 2 ? 0.01 : o < 5 ? 0.05 : o < 10 ? 0.25 : 0.5
-  return Math.max(1.01, Math.round(o / step) * step).toFixed(2)
-}
-const two = (id: string, name: string, period: string, a: [string, string, number], b: [string, string]): Market => ({
-  id,
-  name,
-  period,
-  selections: [
-    { id: a[0], label: a[1], odds: px(a[2]) },
-    { id: b[0], label: b[1], odds: px(1 - a[2]) },
-  ],
-})
+/** Category of a market: generated markets carry it; authored ones are mapped here. */
+export const groupOf = (m: Market): MarketGroup => m.group ?? ((MARKET_GROUPS.find((g) => g.ids.includes(m.id))?.id as MarketGroup | undefined) ?? 'specials')
 
-function footballDepth(ev: SportEvent): SportEvent {
-  if (ev.sport !== 'football' || ev.status !== 'scheduled') return ev
-  const r = ev.markets.find((m) => m.id === 'RESULT_90')
-  if (!r) return ev
-  const inv = r.selections.map((x) => 1 / Number(x.odds))
-  const sum = inv.reduce((a, b) => a + b, 0)
-  const [ph, pd, pa] = inv.map((v) => v / sum)
-  const t = ev.markets.find((m) => m.id === 'TOTAL_2_5_90')
-  const po25 = t ? (1 / Number(t.selections[0].odds)) / (1 / Number(t.selections[0].odds) + 1 / Number(t.selections[1].odds)) : 0.52
-  let h = 0
-  for (const c of ev.id) h = (h * 31 + c.charCodeAt(0)) | 0
-  const wobble = ((Math.abs(h) % 9) - 4) / 100
-  const home = ev.home.name
-  const away = ev.away.name
-  const htH = ph * 0.58
-  const htA = pa * 0.58
-  const add: Market[] = [
-    two('TOTAL_1_5_90', 'Total goals 1.5', REG, ['OVER_1_5', 'Over 1.5', Math.min(0.9, po25 + 0.24)], ['UNDER_1_5', 'Under 1.5']),
-    two('TOTAL_3_5_90', 'Total goals 3.5', REG, ['OVER_3_5', 'Over 3.5', Math.max(0.12, po25 - 0.25)], ['UNDER_3_5', 'Under 3.5']),
-    {
-      id: 'FIRST_GOAL_90',
-      name: 'Team to score first',
-      period: REG,
-      selections: [
-        { id: 'FG_HOME', label: home, odds: px(0.92 * (ph + pd / 2)) },
-        { id: 'FG_NONE', label: 'No goal', odds: px(0.08) },
-        { id: 'FG_AWAY', label: away, odds: px(0.92 * (pa + pd / 2)) },
-      ],
-    },
-    {
-      id: 'HT_RESULT',
-      name: 'Half-time result',
-      period: 'First half + stoppage',
-      selections: [
-        { id: 'HT_HOME', label: home, odds: px(htH) },
-        { id: 'HT_DRAW', label: 'Draw', odds: px(1 - htH - htA) },
-        { id: 'HT_AWAY', label: away, odds: px(htA) },
-      ],
-    },
-    two('FH_GOALS_0_5', 'First-half goals 0.5', 'First half + stoppage', ['FH_OVER_0_5', 'Over 0.5', Math.min(0.85, po25 + 0.2)], ['FH_UNDER_0_5', 'Under 0.5']),
-    {
-      id: 'EH_HOME_1',
-      name: `Handicap ${shortName(home)} −1`,
-      period: REG,
-      selections: [
-        { id: 'EH_HOME', label: `${shortName(home)} −1`, odds: px(ph * 0.47) },
-        { id: 'EH_DRAW', label: 'Draw −1', odds: px(ph * 0.53) },
-        { id: 'EH_AWAY', label: `${shortName(away)} +1`, odds: px(pd + pa) },
-      ],
-    },
-    two('CORNERS_9_5', 'Total corners 9.5', REG, ['CORNERS_O', 'Over 9.5', 0.5 + wobble], ['CORNERS_U', 'Under 9.5']),
-    two('CARDS_3_5', 'Total cards 3.5', REG, ['CARDS_O', 'Over 3.5', 0.47 - wobble], ['CARDS_U', 'Under 3.5']),
-  ]
-  const have = new Set(ev.markets.map((m) => m.id))
-  return { ...ev, markets: [...ev.markets, ...add.filter((m) => !have.has(m.id))] }
-}
-
-/** Market groups on the match page. A market can sit in Popular and in its own category. */
 export const MARKET_GROUPS: { id: string; label: string; ids: string[] }[] = [
   { id: 'result', label: 'Result', ids: ['RESULT_90', 'DOUBLE_CHANCE_90', 'WINNER'] },
   { id: 'goals', label: 'Goals', ids: ['TOTAL_2_5_90', 'TOTAL_1_5_90', 'TOTAL_3_5_90', 'BTTS_90', 'FIRST_GOAL_90', 'CORRECT_SCORE_90'] },
   { id: 'halves', label: 'Halves', ids: ['HT_RESULT', 'FH_GOALS_0_5'] },
   { id: 'handicap', label: 'Handicap', ids: ['EH_HOME_1', 'HANDICAP'] },
-  { id: 'corners', label: 'Corners & cards', ids: ['CORNERS_9_5', 'CARDS_3_5'] },
+  { id: 'corners', label: 'Corners', ids: ['CORNERS_9_5'] },
+  { id: 'cards', label: 'Cards', ids: ['CARDS_3_5'] },
   { id: 'players', label: 'Players', ids: ['PLAYER_SOT_90', 'ANYTIME_SCORER_90'] },
-  { id: 'sets', label: 'Sets & games', ids: ['SET_BETTING', 'TOTAL_GAMES'] },
-  { id: 'points', label: 'Points', ids: ['TOTAL_POINTS'] },
+  { id: 'sets', label: 'Sets', ids: ['SET_BETTING'] },
+  { id: 'games', label: 'Games', ids: ['TOTAL_GAMES'] },
+  { id: 'lines', label: 'Lines', ids: ['HANDICAP', 'TOTAL_POINTS'] },
 ]
 
-/** In-play markets beyond the result, built from the live score and current price. */
-function liveDepth(ev: SportEvent): SportEvent {
-  if (ev.status !== 'live' || !ev.live || ev.id === 'football-01') return ev
-  const sel = ev.markets[0].selections
-  const inv = sel.map((x) => 1 / Number(x.odds))
-  const sum = inv.reduce((a, b) => a + b, 0)
-  const p = inv.map((v) => v / sum)
-  const add: Market[] = []
-  if (ev.sport === 'football') {
-    const goals = ev.live.score[0] + ev.live.score[1]
-    const left = Math.max(0.05, (90 - (ev.live.minute ?? 45)) / 90)
-    const more = Math.min(0.9, 1 - Math.exp(-2.6 * left))
-    const share = p[0] / (p[0] + p[2])
-    add.push({
-      id: 'LIVE_NEXT_GOAL',
-      name: `Goal ${goals + 1} scored by`,
-      period: 'Rest of 90 min + stoppage',
-      selections: [
-        { id: 'NG_HOME', label: ev.home.name, odds: px(more * share) },
-        { id: 'NG_NONE', label: 'No more goals', odds: px(1 - more) },
-        { id: 'NG_AWAY', label: ev.away.name, odds: px(more * (1 - share)) },
-      ],
-    })
-    const line = goals + 1.5
-    add.push(two('LIVE_TOTAL', `Total goals ${line}`, '90 min + stoppage', ['LT_O', `Over ${line}`, Math.max(0.08, more * 0.42)], ['LT_U', `Under ${line}`]))
-  }
-  if (ev.sport === 'tennis' && ev.live.sets) {
-    const n = ev.live.sets[0] + ev.live.sets[1] + 1
-    const g = ev.live.games ?? [0, 0]
-    const tilt = Math.max(0.1, Math.min(0.9, p[0] + (g[0] - g[1]) * 0.06))
-    add.push(two('LIVE_SET', `Set ${n} winner`, `Set ${n} must complete`, ['LS_HOME', ev.home.name, tilt], ['LS_AWAY', ev.away.name]))
-  }
-  return add.length ? { ...ev, markets: [...ev.markets, ...add] } : ev
+/** Depth for every match from one model per sport (data/markets.ts). Authored markets win over generated ones. */
+function depth(ev: SportEvent): SportEvent {
+  if (ev.status === 'finished') return ev
+  const have = new Set(ev.markets.map((m) => m.id))
+  // In-play markets are rebuilt every tick from the live state (state/store.tsx · liveMarketsAt).
+  if (ev.status === 'live') return ev
+  const add = ev.sport === 'football' ? footballMarkets(ev, have) : ev.sport === 'tennis' ? tennisMarkets(ev, have) : ev.sport === 'basketball' ? basketballMarkets(ev, have) : matchSportMarkets(ev, have)
+  return { ...ev, markets: [...ev.markets, ...add] }
 }
 
-export const EVENTS: SportEvent[] = [...CORE_EVENTS, ...buildExtraEvents()].map(footballDepth).map(liveDepth)
-
-// Secondary-sport depth: a few well-understood markets per match, each with its own rule.
-const tennisExtras = (a: number): Market[] => {
-  const fav = a < 2
-  return [
-    { id: 'SET_BETTING', name: 'Set betting', period: 'Match must complete', selections: [
-      { id: 'SB_20', label: 'Home 2–0', odds: (fav ? 2.6 : 4.5).toFixed(2) },
-      { id: 'SB_21', label: 'Home 2–1', odds: (fav ? 4.0 : 5.0).toFixed(2) },
-      { id: 'SB_12', label: 'Away 2–1', odds: (fav ? 5.5 : 4.0).toFixed(2) },
-      { id: 'SB_02', label: 'Away 2–0', odds: (fav ? 4.75 : 2.7).toFixed(2) },
-    ] },
-    { id: 'TOTAL_GAMES', name: 'Total games 22.5', period: 'Match must complete', selections: [
-      { id: 'TG_O', label: 'Over 22.5', odds: '1.95' },
-      { id: 'TG_U', label: 'Under 22.5', odds: '1.85' },
-    ] },
-  ]
-}
-const basketExtras = (): Market[] => [
-  { id: 'HANDICAP', name: 'Handicap −4.5', period: 'Includes overtime', selections: [
-    { id: 'H_HOME', label: 'Home −4.5', odds: '1.90' },
-    { id: 'H_AWAY', label: 'Away +4.5', odds: '1.90' },
-  ] },
-  { id: 'TOTAL_POINTS', name: 'Total points 162.5', period: 'Includes overtime', selections: [
-    { id: 'TP_O', label: 'Over 162.5', odds: '1.87' },
-    { id: 'TP_U', label: 'Under 162.5', odds: '1.93' },
-  ] },
-]
-for (const e of CORE_EVENTS) {
-  if (e.status !== 'scheduled') continue
-  if (e.sport === 'tennis') e.markets.push(...tennisExtras(Number(e.markets[0].selections[0].odds)).map((m) => ({ ...m, selections: m.selections.map((x) => ({ ...x, label: x.label.replace('Home', shortName(e.home.name)).replace('Away', shortName(e.away.name)) })) })))
-  if (e.sport === 'basketball') e.markets.push(...basketExtras().map((m) => ({ ...m, selections: m.selections.map((x) => ({ ...x, label: x.label.replace('Home', shortName(e.home.name)).replace('Away', shortName(e.away.name)) })) })))
-}
+export const EVENTS: SportEvent[] = [...CORE_EVENTS, ...buildExtraEvents()].map(depth)
 
 const POPULAR = ['football-01', 'football-cc-02', 'football-02', 'football-03', 'tennis-01', 'basketball-01', 'football-ib-live', 'football-cc-live', 'tennis-live']
 EVENTS.forEach((e) => (e.popular = POPULAR.includes(e.id)))
 
 /** Team/player accent colour used for colour-of-the-game fields. */
-export const teamColor = (p: Participant) => p.crest?.c1 ?? p.color ?? '#2948FF'
+// Players have no kit: a deep slate lets the sport's photograph show instead of a flat brand blue.
+export const teamColor = (p: Participant) => p.crest?.c1 ?? p.color ?? '#2a3550'
 
 export const FEATURED_EVENT_ID = 'football-01'
 
@@ -672,6 +566,23 @@ export const IMAGES = {
   pitchLights: './images/hero-football-generic.jpg',
   tennisNight: './images/hero-tennis.jpg',
   basketArena: './images/hero-basketball.jpg',
+  // Astra · image_gen, 04-11-2026 (see Astra Research/branding/image-production-2026-11-04)
+  racingNight: './images/hero-racing.jpg',
+  racingTurf: './images/hero-racing-turf.jpg',
+  golfLinks: './images/hero-golf.jpg',
+  dartsStage: './images/hero-darts.jpg',
+  iceRink: './images/hero-icehockey.jpg',
+  rugbyGround: './images/hero-rugby.jpg',
+  cricketNight: './images/hero-cricket.jpg',
+}
+
+/** Promotion card backgrounds, keyed by promotion id. */
+export const PROMO_IMAGES: Record<string, string> = {
+  predictor: './images/promo-predictor.jpg',
+  'matchday-free-bet': './images/promo-matchday-free-bet.jpg',
+  'two-up': './images/promo-two-up.jpg',
+  'bb-insurance': './images/promo-bb-insurance.jpg',
+  welcome: './images/promo-welcome.jpg',
 }
 
 /** Placeholder imagery per event until Astra's art lands. */
@@ -679,13 +590,20 @@ export function imageFor(ev: SportEvent) {
   if (ev.id === 'football-01') return IMAGES.heroNight
   if (ev.sport === 'tennis') return IMAGES.tennisNight
   if (ev.sport === 'basketball') return IMAGES.basketArena
+  // Hallam Park is the evening all-weather meeting; the others race on turf in daylight.
+  if (ev.sport === 'racing') return ev.competitionId === 'hallam-park' ? IMAGES.racingNight : IMAGES.racingTurf
+  if (ev.sport === 'golf') return IMAGES.golfLinks
+  if (ev.sport === 'darts') return IMAGES.dartsStage
+  if (ev.sport === 'icehockey') return IMAGES.iceRink
+  if (ev.sport === 'rugby') return IMAGES.rugbyGround
+  if (ev.sport === 'cricket') return IMAGES.cricketNight
   return ev.status === 'live' ? IMAGES.stadiumCrowd : IMAGES.pitchLights
 }
 
 /** Display name for big type: "Northbridge" for teams, "Lindqvist" for "A. Lindqvist". */
 export function shortName(n: string) {
   const w = n.split(' ')
-  if (w[0].endsWith('.')) return w[w.length - 1]
+  if (w[0].endsWith('.')) return w.slice(1).join(' ').replace(/^(van|de|da|von) /, (m) => m[0].toUpperCase() + m.slice(1))
   if (w.length > 1 && /^[A-Z]{2,3}$/.test(w[0])) return w[1]
   return w[0]
 }
@@ -729,6 +647,10 @@ export function contextFor(ev: SportEvent): string[] {
   const out = [`${comp.name}${ev.stage ? ` · ${ev.stage}` : ''}.`]
   if (ev.sport === 'tennis') out.push('Best of three sets. The match has to be completed for bets to stand.')
   else if (ev.sport === 'basketball') out.push('Overtime is played until there’s a winner, and it counts for every market here.')
+  else if (ev.sport === 'darts') out.push('First to 6 legs. The match has to be completed for bets to stand.')
+  else if (ev.sport === 'icehockey') out.push('Match result is after 60 minutes; Winner includes overtime and shootout. Each market says which.')
+  else if (ev.sport === 'rugby') out.push('Settled on 80 minutes plus stoppage time. Extra time doesn’t count.')
+  else if (ev.sport === 'cricket') out.push('20 overs a side. A shortened match stands if a result is declared under the competition rules.')
   else out.push('All markets here are settled on 90 minutes plus stoppage time.')
   return out
 }

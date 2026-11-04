@@ -1,8 +1,9 @@
 import clsx from 'clsx'
 import { Score } from '../../ui/Score'
 import { shortName } from '../../data/catalog'
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useContext, useEffect, useMemo, useState } from 'react'
+import { RenderPolicy } from '../../ui/RenderPolicy'
 import { teamColor, type SportEvent } from '../../data/catalog'
 import { useLiveClock, useLiveEvent } from '../../state/store'
 import { Crest } from '../../ui/Crest'
@@ -110,6 +111,8 @@ const FORMATION: [number, number][] = [
 ]
 
 export function MatchCentre({ ev }: { ev: SportEvent }) {
+  const systemReduced = useReducedMotion()
+  const reduced = useContext(RenderPolicy).reducedMotion ?? systemReduced
   const { tick } = useLiveClock()
   const { prices, minute } = useLiveEvent(ev)
   const L = ev.live!
@@ -192,15 +195,15 @@ export function MatchCentre({ ev }: { ev: SportEvent }) {
 
       <div className="mt-2 grid items-center gap-6 @desk:mt-0 @desk:grid-cols-[minmax(0,1fr)_300px] @desk:gap-10">
       {/* Pitch */}
-      <div className="relative aspect-[1000/560] w-full [perspective:1100px]">
-        <motion.div initial={{ rotateX: 72, scale: 0.82, opacity: 0, y: 40 }} animate={{ rotateX: 32, scale: 1, opacity: 1, y: 0 }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }} className="absolute inset-0 origin-bottom overflow-hidden rounded-[22px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.8)]">
+      <div className="relative aspect-[1000/470] w-full [perspective:1100px] @tab:aspect-[1000/560]">
+        <motion.div initial={reduced ? false : { rotateX: 72, scale: 0.82, opacity: 0, y: 40 }} animate={{ rotateX: 32, scale: 1, opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 1.4, ease: [0.16, 1, 0.3, 1] }} className="absolute inset-0 origin-bottom overflow-hidden rounded-[22px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.8)]">
           <Surface sport={sport} />
           {/* attacking third glow */}
           <motion.div
             aria-hidden="true"
             className="absolute inset-y-0 w-[42%]"
-            animate={{ left: attacking === 0 ? '58%' : '0%', opacity: [0.35, 0.6, 0.35] }}
-            transition={{ left: { duration: 1.2, ease }, opacity: { duration: 2.4, repeat: Infinity } }}
+            animate={{ left: attacking === 0 ? '58%' : '0%', opacity: reduced ? 0.35 : [0.35, 0.6, 0.35] }}
+            transition={{ left: { duration: reduced ? 0 : 1.2, ease }, opacity: { duration: reduced ? 0 : 2.4, repeat: reduced ? 0 : Infinity } }}
             style={{ background: `linear-gradient(${attacking === 0 ? 90 : 270}deg, transparent, ${lighten(tColor(attacking), 55)})`, mixBlendMode: 'soft-light' }}
           />
           {/* floodlight vignette */}
@@ -271,10 +274,7 @@ export function MatchCentre({ ev }: { ev: SportEvent }) {
 
       {/* Win probability + moments */}
       <div className="relative z-10">
-        <div className="mb-2 flex items-baseline justify-between text-[12px] font-semibold text-white/60">
-          <span className="text-[14px] text-white">Implied probability</span>
-          <span>from live odds</span>
-        </div>
+        <div className="mb-2 text-[14px] font-semibold text-white">Implied probability</div>
         <div className="relative flex h-4 gap-1 overflow-hidden rounded-full">
           {pct.map((p, i) => (
             <motion.span
@@ -284,7 +284,7 @@ export function MatchCentre({ ev }: { ev: SportEvent }) {
               className="relative h-full overflow-hidden rounded-full"
               style={{ flexBasis: 0, background: three && i === 1 ? 'rgba(255,255,255,.3)' : lighten(i === 0 ? hc : ac, 78) }}
             >
-              <motion.span className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent" animate={{ x: ['-100%', '300%'] }} transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }} />
+              {!reduced && <motion.span className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent" animate={{ x: ['-100%', '300%'] }} transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }} />}
             </motion.span>
           ))}
         </div>
@@ -306,7 +306,6 @@ export function MatchCentre({ ev }: { ev: SportEvent }) {
             {shortName(ev.away.name)}
           </span>
         </div>
-        <p className="mt-2 text-[11.5px] text-white/50">Live odds as percentages, margin removed. Not a forecast.</p>
 
         <div className="mt-5 @desk:mt-6">
           <div className="mb-2 text-[12px] font-bold tracking-[.1em] text-white/50 uppercase">Latest</div>

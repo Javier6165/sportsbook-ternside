@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-04",
+  "tool": "built-in image_gen",
+  "brief": "BRIEF.md",
+  "assets": [
+    {
+      "id": "hero-racing",
+      "filename": "hero-racing.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Night all-weather horse racing under floodlights, two or three horses and jockeys racing on the right beside a white rail, illuminated Tapeta dust. Plain silks without numbers."
+    },
+    {
+      "id": "hero-racing-turf",
+      "filename": "hero-racing-turf.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Autumn afternoon horse racing on turf in English countryside, low golden light, distant horses on the home straight at right, white rails and background trees."
+    },
+    {
+      "id": "hero-golf",
+      "filename": "hero-golf.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Seaside links golf course in early morning, dunes and tall grass, green with a small plain red flag on the right, cold overcast sky and raking light."
+    },
+    {
+      "id": "hero-darts",
+      "filename": "hero-darts.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Darts stage with dartboard illuminated by a spotlight on the right, darts embedded in triple 20, dark defocused audience and light smoke. No lettering or numbers on the dartboard."
+    },
+    {
+      "id": "hero-icehockey",
+      "filename": "hero-icehockey.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Indoor ice rink low view from the bench, gleaming ice with red and blue lines, goal on right, dark stands, no foreground players."
+    },
+    {
+      "id": "hero-rugby",
+      "filename": "hero-rugby.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Rugby stadium at dusk, H-shaped goalposts on right, marked grass, floodlights and half-full dim stands."
+    },
+    {
+      "id": "hero-cricket",
+      "filename": "hero-cricket.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: T20 cricket match at night under tall floodlights, bright central pitch, wickets on the right, rich green outfield, dark sky, distant unidentifiable players in plain unnumbered kits."
+    },
+    {
+      "id": "promo-predictor",
+      "filename": "promo-predictor.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: An unlit blank stadium scoreboard or shadowy stands with spectators looking toward the pitch, evoking prediction of results."
+    },
+    {
+      "id": "promo-matchday-free-bet",
+      "filename": "promo-matchday-free-bet.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Football on the grass in the foreground on the right, stadium floodlights behind, matchday atmosphere."
+    },
+    {
+      "id": "promo-two-up",
+      "filename": "promo-two-up.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Backlit silhouettes celebrating a football goal on the right, stadium behind, no recognizable faces."
+    },
+    {
+      "id": "promo-bb-insurance",
+      "filename": "promo-bb-insurance.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Overhead elevated tripod view of football pitch centre circle and field markings at night, geometric composition suggesting building a bet."
+    },
+    {
+      "id": "promo-welcome",
+      "filename": "promo-welcome.jpg",
+      "transparent": false,
+      "prompt": "Use case: photorealistic-natural. Premium fictional editorial sports photograph for a sportsbook background, not a graphic or interface. Unbranded fictional venue; no logos, sponsors, writing, numbers, watermarks, identifiable faces, or decorative flags. Cool neutral light with subtle warm highlights, restrained saturation, natural photographic grain. Main visual interest on right; left side dark, calm, low detail and clean for white overlaid graphics. Wide panoramic composition. The app will add a blue overlay. Scene: Deep perspective through a dark changing-room tunnel toward the illuminated football pitch, stadium light in the distance on the right."
+    }
+  ]
+}

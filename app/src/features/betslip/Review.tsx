@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { eventById } from '../../data/catalog'
 import type { AcceptedBet } from '../../domain/bets'
+import { betTitle } from '../../domain/bets'
 import { D, fmtMoney, fmtOdds } from '../../domain/money'
 import { BRAND_GRADIENT, matchGradient } from '../../ui/MatchField'
 
@@ -11,7 +12,7 @@ const ease = [0.16, 1, 0.3, 1] as const
 
 export function BetMiniPass({ bet, stamped, i = 0 }: { bet: AcceptedBet; stamped?: boolean; i?: number }) {
   const ev = eventById(bet.legs[0].eventId)
-  const title = bet.type === 'acca' ? `${bet.legs.length}-fold accumulator` : bet.type === 'builder' ? 'Bet Builder' : bet.legs[0].label
+  const title = betTitle(bet)
   return (
     <motion.li
       initial={{ opacity: 0, y: 14 }}
@@ -44,6 +45,8 @@ export function BetMiniPass({ bet, stamped, i = 0 }: { bet: AcceptedBet; stamped
         <div className="mt-3 flex items-end justify-between border-t border-dashed border-line-strong pt-3 text-[12px] text-secondary">
           <span>
             {bet.freeBet ? 'Free bet' : 'Stake'} <b className="ml-1 text-[14px] font-semibold text-ink tnum">{fmtMoney(bet.stake)}</b>
+            {bet.system && <span className="ml-1 tnum">({fmtMoney(bet.system.unit)} × {bet.system.lines} bets)</span>}
+            {bet.eachWay && <span className="ml-1 tnum">({fmtMoney(bet.eachWay.unit)} each way · {bet.eachWay.num}/{bet.eachWay.den}, {bet.eachWay.places} places)</span>}
           </span>
           <span className="text-right">
             Potential return <b className="ml-1 text-[14px] font-semibold text-ink tnum">{fmtMoney(bet.potentialReturn)}</b>
@@ -102,7 +105,7 @@ export function ReviewStep({
           ))}
         </ul>
         <p className="mt-4 px-1 text-[12px] leading-relaxed text-secondary">
-          Prices are fixed when your bet is accepted. If one changes first, you’ll be asked to confirm. Rules: RULES-GB-01 rev 0.4.</p>
+          Prices are fixed when your bet is accepted. If one changes first, you’ll be asked to confirm. Rules: RULES-GB-01 rev 0.5.</p>
       </div>
       <div className="border-t border-line bg-surface px-5 pt-4 pb-5">
         <dl className="grid grid-cols-3 gap-2 text-[12px] text-secondary">
@@ -122,7 +125,7 @@ export function ReviewStep({
         {(short || blocked) && (
           <div className="mt-3 flex items-center gap-2 rounded-[14px] bg-warn px-3 py-2.5 text-[12.5px] text-warn-ink">
             <AlertTriangle size={15} className="shrink-0" />
-            <span className="flex-1">{short ? 'Not enough demo funds for these stakes.' : blocked}</span>
+            <span className="flex-1">{short ? 'Not enough funds for these stakes.' : blocked}</span>
             {short && (
               <button onClick={() => nav('/wallet')} className="rounded-full bg-warn-ink px-3 py-1 text-[12px] font-semibold text-white">
                 Deposit

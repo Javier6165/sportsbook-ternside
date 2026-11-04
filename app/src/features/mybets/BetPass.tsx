@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { Link } from 'react-router'
 import { eventById } from '../../data/catalog'
 import type { AcceptedBet, BetStatus } from '../../domain/bets'
+import { betTitle, legResult, returnedOf, stakedOf } from '../../domain/bets'
 import { D, fmtMoney, fmtOdds } from '../../domain/money'
 import { dayLabel, kickoffTime } from '../../lib/time'
 import { useLiveEvent } from '../../state/store'
@@ -49,11 +50,11 @@ export function legIcon(r?: 'won' | 'lost' | 'void', tone?: 'good' | 'bad' | 'ne
 
 export function BetPass({ bet, i = 0, compact }: { bet: AcceptedBet; i?: number; compact?: boolean }) {
   const ev = eventById(bet.legs[0].eventId)
-  const title = bet.type === 'acca' ? `${bet.legs.length}-fold accumulator` : bet.type === 'builder' ? 'Bet Builder' : bet.legs[0].label
+  const title = betTitle(bet)
   const settled = bet.status !== 'open'
   const gross = bet.settlement ? D(bet.settlement.gross) : D(0)
   // A free-bet stake was never the customer’s money, so the net is the whole return.
-  const net = bet.freeBet ? gross : gross.minus(bet.stake)
+  const net = returnedOf(bet).minus(stakedOf(bet))
   const chip = STATUS_CHIP[bet.status]
   const bg = ev && bet.type !== 'acca' ? matchGradient(ev) : bet.type === 'acca' ? BRAND_GRADIENT : 'linear-gradient(105deg,#3a4256,#596579)'
 
@@ -80,8 +81,8 @@ export function BetPass({ bet, i = 0, compact }: { bet: AcceptedBet; i?: number;
             <ol className="mt-3 space-y-2.5">
               {bet.legs.map((l) => (
                 <li key={l.eventId + l.selectionId} className="flex items-center gap-2.5 text-[14px]">
-                  {legIcon(bet.settlement?.legResults?.[l.selectionId])}
-                  <span className={clsx('min-w-0 flex-1 truncate font-medium', bet.settlement?.legResults?.[l.selectionId] === 'void' && 'text-void-ink line-through')}>{l.label}</span>
+                  {legIcon(legResult(bet, l))}
+                  <span className={clsx('min-w-0 flex-1 truncate font-medium', legResult(bet, l) === 'void' && 'text-void-ink line-through')}>{l.label}</span>
                   {bet.type === 'acca' && <span className="text-[12px] text-muted tnum">{fmtOdds(l.odds)}</span>}
                 </li>
               ))}
@@ -93,6 +94,7 @@ export function BetPass({ bet, i = 0, compact }: { bet: AcceptedBet; i?: number;
           <span>
             {bet.freeBet ? 'Free bet' : 'Stake'}
             <b className="block font-display text-[18px] font-[760] text-ink tnum">{fmtMoney(bet.stake)}</b>
+            {bet.eachWay && <span className="block tnum">{fmtMoney(bet.eachWay.unit)} each way</span>}
             {bet.promo === 'two-up' && <span className="mt-1 inline-block rounded-full bg-won px-2 py-0.5 text-[11px] font-bold text-won-ink">Paid early · 2 Goals Ahead</span>}
           </span>
           {settled ? (

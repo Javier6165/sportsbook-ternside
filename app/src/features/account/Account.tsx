@@ -55,7 +55,7 @@ export function Account() {
         <div>
           <h1 className="font-display text-[34px] leading-none font-[800] tracking-[-0.05em] @tab:text-[44px]">Sam Ellery</h1>
           <div className="mt-1.5 flex items-center gap-1.5 text-[13.5px] font-semibold text-won-ink">
-            <BadgeCheck size={15} /> Verified · fictional demo identity
+            <BadgeCheck size={15} /> Verified
           </div>
         </div>
       </motion.header>
@@ -81,7 +81,7 @@ export function Account() {
             <Line k="Mobile" v="07••• ••• 421" />
             <Line k="Date of birth" v="•• •• 1991" />
             <Line k="Address" v="Riverside, London" />
-            <p className="mt-2 text-[12px] text-muted">Changes to these details go through support and a fresh verification check. Fictional demo data.</p>
+            <p className="mt-2 text-[12px] text-muted">Changes to these details go through support and a fresh verification check.</p>
           </Card>
 
           <Card title="Verification" icon={BadgeCheck} i={1}>
@@ -128,7 +128,16 @@ export function Account() {
           </Card>
 
           <Card title="Region and format" icon={Globe} i={5}>
-            <p className="text-[14px] text-secondary">English (UK) · British pounds · decimal odds. This demo follows one set of GB-style rules (RULES-GB-01), so there’s no country or odds-format switch.</p>
+            <Line k="Odds format">
+              <div role="radiogroup" aria-label="Odds format" className="inline-flex rounded-full bg-chip p-1">
+                {(['fractional', 'decimal'] as const).map((f) => (
+                  <button key={f} role="radio" aria-checked={s.oddsFormat === f} onClick={() => set({ oddsFormat: f })} className={clsx('h-9 rounded-full px-3.5 text-[13px] font-semibold', s.oddsFormat === f ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(16,24,43,.14)]' : 'text-secondary')}>
+                    {f === 'fractional' ? '5/4' : '2.25'}
+                  </button>
+                ))}
+              </div>
+            </Line>
+            <p className="mt-2 text-[12.5px] text-secondary">English (UK) · British pounds. Returns are always worked out from the decimal price — fractions are only how prices are shown. Exact accumulator prices stay in decimal.</p>
           </Card>
         </div>
       </div>

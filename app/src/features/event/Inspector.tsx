@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { Ban, Check, CircleDashed, FlaskConical, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
-import { SCENARIOS, evaluate, type LegStatus } from '../../domain/builder'
+import { SCENARIOS, evaluate, type LegStatus, type Scenario } from '../../domain/builder'
 import { fmtMoney, grossReturn, isValidStake } from '../../domain/money'
 import { quoteFor } from '../../data/quotes'
 
@@ -19,9 +19,9 @@ const STATUS: Record<LegStatus, { label: string; cls: string; icon: typeof Check
  * "Explore outcomes" — a read-only what-if. It applies RULES-GB-01 to a
  * hypothetical and never touches the real match, price, bet or balance.
  */
-export function Inspector({ sels, labels, stake, quotes, accepted }: { sels: string[]; labels: Record<string, string>; stake?: string; quotes?: Record<string, string>; accepted?: boolean }) {
-  const [id, setId] = useState(SCENARIOS[0].id)
-  const sc = SCENARIOS.find((x) => x.id === id)!
+export function Inspector({ sels, labels, stake, quotes, accepted, scenarioId, scenarios = SCENARIOS }: { sels: string[]; labels: Record<string, string>; stake?: string; quotes?: Record<string, string>; accepted?: boolean; scenarioId?: string; scenarios?: Scenario[] }) {
+  const [id, setId] = useState(scenarios[0].id)
+  const sc = scenarios.find((x) => x.id === (scenarioId ?? id)) ?? scenarios[0]
   const { legs, outcome } = evaluate(sels, sc, quotes)
   const usesOwn = !!stake && isValidStake(stake)
   const st = usesOwn ? stake! : '10.00'
@@ -40,12 +40,12 @@ export function Inspector({ sels, labels, stake, quotes, accepted }: { sels: str
       </div>
 
       <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 @tab:-mx-6 @tab:flex-wrap @tab:px-6">
-        {SCENARIOS.map((x) => (
+        {scenarios.map((x) => (
           <button
             key={x.id}
             onClick={() => setId(x.id)}
-            aria-pressed={x.id === id}
-            className={clsx('h-10 shrink-0 rounded-full px-4 text-[13px] font-semibold transition-colors', x.id === id ? 'bg-ink text-white' : 'bg-chip text-ink hover:bg-chip-hover')}
+            aria-pressed={x.id === sc.id}
+            className={clsx('h-10 shrink-0 rounded-full px-4 text-[13px] font-semibold transition-colors', x.id === sc.id ? 'bg-ink text-white' : 'bg-chip text-ink hover:bg-chip-hover')}
           >
             {x.title}
           </button>
@@ -109,7 +109,7 @@ export function Inspector({ sels, labels, stake, quotes, accepted }: { sels: str
                   {fmtMoney(grossReturn(st, outcome.odds))} if {outcome.pending.map((p) => labels[p]).join(' and ')} {outcome.pending.length > 1 ? 'both win' : 'wins'}
                 </div>
                 <p className="mt-1 text-[13px] text-sel-ink/85">
-                  {outcome.reduced ? `The bet carries on without the void condition, at the archived price of ${outcome.odds} instead of ${full}.` : 'Nothing is settled yet.'} Not a forecast — just how the rules work.
+                  {outcome.reduced ? `The bet carries on without the void condition, at the archived price of ${outcome.odds} instead of ${full}.` : 'Nothing is settled yet.'}
                 </p>
               </>
             )}

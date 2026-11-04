@@ -4,6 +4,8 @@ import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { COMPETITIONS, EVENTS, EVENT_NOW, SPORTS, eventById, shortName, type SportEvent, type SportId } from '../../data/catalog'
+import { nextRaces } from '../../data/racing'
+import { NextUp } from '../racing/Racing'
 import { useLiveEvent, useStore } from '../../state/store'
 import { CompetitionMark } from '../../ui/CompetitionMark'
 import { Crest } from '../../ui/Crest'
@@ -96,6 +98,8 @@ function TopCompetitions() {
   )
 }
 
+const MATCH_SPORTS = SPORTS.filter((sp) => EVENTS.some((e) => e.sport === sp.id && e.status === 'scheduled'))
+
 function BigMatches() {
   const [sport, setSport] = useState<SportId>('football')
   const list = EVENTS.filter((e) => e.sport === sport && e.status === 'scheduled').sort(byPopularity).slice(0, 6)
@@ -104,8 +108,8 @@ function BigMatches() {
       <SectionTitle
         id="big-title"
         aside={
-          <div role="tablist" aria-label="Sport" className="hidden rounded-full bg-chip p-1 @tab:inline-flex">
-            {SPORTS.map((sp) => (
+          <div role="tablist" aria-label="Sport" className="no-scrollbar hidden max-w-[720px] overflow-x-auto rounded-full bg-chip p-1 @tab:inline-flex">
+            {MATCH_SPORTS.map((sp) => (
               <button key={sp.id} role="tab" aria-selected={sport === sp.id} onClick={() => setSport(sp.id)} className={clsx('relative z-10 flex h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold', sport === sp.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
                 {sport === sp.id && <motion.span layoutId="big-tab" className="absolute inset-0 -z-10 rounded-full bg-surface shadow-[0_1px_3px_rgba(16,24,43,.14)]" />}
                 <SportIcon sport={sp.id} size={14} /> {sp.name}
@@ -116,8 +120,8 @@ function BigMatches() {
       >
         Today’s big matches
       </SectionTitle>
-      <div role="tablist" aria-label="Sport" className="no-scrollbar -mt-2 mb-4 flex gap-2 overflow-x-auto @tab:hidden">
-        {SPORTS.map((sp) => (
+      <div role="tablist" aria-label="Sport" className="no-scrollbar -mx-4 -mt-2 mb-4 flex gap-2 overflow-x-auto px-4 @tab:hidden">
+        {MATCH_SPORTS.map((sp) => (
           <button key={sp.id} role="tab" aria-selected={sport === sp.id} onClick={() => setSport(sp.id)} className={clsx('flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold', sport === sp.id ? 'bg-ink text-white' : 'bg-surface text-ink')}>
             <SportIcon sport={sp.id} size={14} /> {sp.name}
           </button>
@@ -154,7 +158,6 @@ function InPlay() {
           <ScoreRow key={ev.id} ev={ev} />
         ))}
       </ul>
-      <p className="mt-3 text-[12px] text-muted">Live information can be delayed.</p>
     </section>
   )
 }
@@ -193,6 +196,30 @@ function PopularMarkets() {
               ))}
             </div>
           </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function NextRaces() {
+  const next = nextRaces()
+  if (!next.length) return null
+  return (
+    <section aria-labelledby="races-title" className="mt-14">
+      <SectionTitle
+        id="races-title"
+        aside={
+          <Link to="/sports/racing" className="pb-1 text-[14px] font-semibold text-sel-ink hover:underline">
+            All racing
+          </Link>
+        }
+      >
+        Racing · next to go
+      </SectionTitle>
+      <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 @tab:mx-0 @tab:grid @tab:grid-cols-3 @tab:overflow-visible @tab:px-0">
+        {next.map((ev, i) => (
+          <NextUp key={ev.id} ev={ev} i={i} />
         ))}
       </div>
     </section>
@@ -262,6 +289,7 @@ export function PopularHub() {
         {s.offersOnHome && s.restriction === 'none' && <OffersRow ids={['predictor', 'matchday-free-bet', 'two-up']} />}
         <BigMatches />
         <InPlay />
+        <NextRaces />
         <PopularMarkets />
         <StartingSoon />
         <AtoZ />

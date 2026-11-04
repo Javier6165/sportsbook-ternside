@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ternside bridge harness</title>
+<style>body{font:16px/1.5 system-ui;margin:24px;background:#f3f4f6;color:#111318}h1{font-size:24px}button,select{font:inherit;padding:8px;margin:4px}iframe{display:block;width:100%;height:820px;border:1px solid #cfd4dc;margin-top:16px}pre{white-space:pre-wrap;max-height:240px;overflow:auto}#fallback{padding:16px}button:focus-visible,select:focus-visible{outline:3px solid #2948ff;outline-offset:2px}@media(max-width:767px){iframe{height:720px}body{margin:16px}}</style>
+<h1>Ternside · protocol test harness</h1>
+<p>Technical harness, not the portfolio design. Guided scenes are read-only. Live correction is a separate branch.</p>
+<div><button id="mount">Activate demo</button><button id="unmount">Remove demo</button><button id="reset">Reset</button><label>Scene <select id="scene"></select></label><label><input type="checkbox" id="reduced"> Reduced motion</label><label><input type="checkbox" id="visible" checked> Visible</label></div>
+<p id="status" role="status">Demo not mounted.</p>
+<div id="fallback"><a href="https://ternside-sportsbook.netlify.app/#/sports" target="_blank" rel="noopener">Open the full prototype</a>. Use the supplied poster/clip if the embedded endpoint has not been published.</div>
+<div id="mount-point"></div><pre id="log" aria-label="Protocol messages"></pre>
+<script type="module" src="/parent.mjs"></script>
+</html>

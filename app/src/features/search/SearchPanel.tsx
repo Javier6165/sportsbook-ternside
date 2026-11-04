@@ -3,7 +3,12 @@ import { ArrowRight, Clock, Gift, Search, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { COMPETITIONS, EVENTS, competitionById, type Participant, type SportEvent } from '../../data/catalog'
+import { COMPETITIONS, EVENTS, competitionById, type Participant, type SportEvent, type SportId } from '../../data/catalog'
+import { RACES, type Silk } from '../../data/racing'
+import { GOLFERS, GOLF_EVENT } from '../../data/golf'
+import { fmtOdds } from '../../domain/money'
+import { Silk as SilkIcon } from '../../ui/Silk'
+import { SportIcon } from '../../ui/SportIcon'
 import { PROMOS } from '../../domain/promos'
 import { CompetitionMark } from '../../ui/CompetitionMark'
 import { dayLabel, kickoffTime } from '../../lib/time'
@@ -12,13 +17,16 @@ import { LiveBadge } from '../../ui/LiveBadge'
 
 interface Hit {
   id: string
-  group: 'Matches' | 'Teams and players' | 'Competitions' | 'Markets' | 'Promotions'
+  group: 'Matches' | 'Races' | 'Teams and players' | 'Competitions' | 'Markets' | 'Promotions'
   team?: Participant
   compId?: string
   title: string
   sub: string
   to: string
   ev?: SportEvent
+  /** racing and golf hits: drawn as silks or the sport's icon */
+  silk?: Silk
+  sport?: SportId
 }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -32,7 +40,26 @@ function readRecent(): string[] {
   }
 }
 
-export function useSearch(q: string): Hit[] {
+/** Typo tolerance: words of 5+ letters match a token one edit away ("northbrige", "kingsmear"). */
+function near(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0
+  let j = 0
+  let edits = 0
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) (i++, j++)
+    else {
+      if (++edits > 1) return false
+      if (a.length > b.length) i++
+      else if (b.length > a.length) j++
+      else (i++, j++)
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1
+}
+const matches = (hay: string, w: string) => hay.includes(w) || (w.length >= 5 && hay.split(' ').some((t) => near(t, w) || (t.length > w.length && near(t.slice(0, w.length + 1), w))))
+
+export function useSearch(q: string, all = false): Hit[] {
   return useMemo(() => {
     const n = norm(q.trim())
     if (n.length < 2) return []
@@ -41,7 +68,7 @@ export function useSearch(q: string): Hit[] {
     for (const e of EVENTS) {
       const comp = competitionById(e.competitionId)
       const hay = norm(`${e.home.name} ${e.away.name} ${comp.name}`)
-      if (words.every((w) => hay.includes(w)))
+      if (words.every((w) => matches(hay, w)))
         hits.push({
           id: e.id,
           group: 'Matches',
@@ -53,27 +80,39 @@ export function useSearch(q: string): Hit[] {
       for (const m of e.markets.slice(1)) {
         for (const sel of m.selections) {
           const h2 = norm(`${sel.label} ${m.name}`)
-          if (words.every((w) => h2.includes(w) || hay.includes(w)) && words.some((w) => h2.includes(w)) && sel.label.length > 3)
-            hits.push({ id: `${e.id}-${sel.id}`, group: 'Markets', title: `${sel.label.replace(' — ', ' ')}`, sub: `${m.name} · ${e.home.name} v ${e.away.name}`, to: `/event/${e.id}`, ev: e })
+          if (words.every((w) => matches(h2, w) || matches(hay, w)) && words.some((w) => matches(h2, w)) && sel.label.length > 3)
+            hits.push({ id: `${e.id}-${sel.id}`, group: 'Markets', title: `${sel.label.replace(' — ', ' ')}`, sub: `${m.name} · ${e.home.name} v ${e.away.name}`, to: `/event/${e.id}?find=${encodeURIComponent(m.name)}`, ev: e })
         }
       }
     }
     const seen = new Set<string>()
     for (const e of EVENTS)
       for (const t of [e.home, e.away])
-        if (!seen.has(t.id) && words.every((w) => norm(t.name).includes(w))) {
+        if (!seen.has(t.id) && words.every((w) => matches(norm(t.name), w))) {
           seen.add(t.id)
           const n = EVENTS.filter((x) => x.home.id === t.id || x.away.id === t.id).length
           hits.push({ id: `t-${t.id}`, group: 'Teams and players', title: t.name, sub: `${competitionById(e.competitionId).name} · ${n} ${n === 1 ? 'match' : 'matches'}`, to: `/sports/${e.sport}?team=${t.id}`, team: t })
         }
+    // Racing: races by meeting or name, and every horse, jockey and trainer on today’s cards.
+    for (const e of RACES) {
+      const race = e.race!
+      const when = `${dayLabel(e.startsAt)} ${kickoffTime(e.startsAt)}`
+      if (words.every((w) => matches(norm(`${e.home.name} ${race.name} racing`), w)))
+        hits.push({ id: e.id, group: 'Races', title: `${kickoffTime(e.startsAt)} ${e.home.name}`, sub: `${race.name} · ${race.result ? 'Result' : when}`, to: `/event/${e.id}`, sport: 'racing' })
+      for (const r of race.runners)
+        if (words.every((w) => matches(norm(`${r.name} ${r.jockey} ${r.trainer}`), w)))
+          hits.push({ id: `${e.id}-${r.no}`, group: 'Teams and players', title: r.name, sub: `${kickoffTime(e.startsAt)} ${e.home.name} · ${race.result ? 'ran' : fmtOdds(r.odds)} · ${r.jockey}`, to: `/event/${e.id}`, silk: r.silk })
+    }
+    for (const [i, g] of GOLFERS.entries())
+      if (words.every((w) => matches(norm(g.name), w))) hits.push({ id: `golf-${g.id}`, group: 'Teams and players', title: g.name, sub: `${GOLF_EVENT.home.name} · to win ${fmtOdds(GOLF_EVENT.markets[0].selections[i].odds)}`, to: '/sports/golf', sport: 'golf' })
     for (const c of COMPETITIONS)
-      if (words.every((w) => norm(`${c.name} ${c.region}`).includes(w))) hits.push({ id: c.id, group: 'Competitions', title: c.name, sub: c.region, to: `/sports/${c.sport}?competition=${c.id}`, compId: c.id })
+      if (words.every((w) => matches(norm(`${c.name} ${c.region}`), w))) hits.push({ id: c.id, group: 'Competitions', title: c.name, sub: c.region, to: `/sports/${c.sport}?competition=${c.id}`, compId: c.id })
     for (const p of PROMOS)
       if (words.every((w) => norm(`${p.title} ${p.headline} free bet promotion offer`).includes(w))) hits.push({ id: `p-${p.id}`, group: 'Promotions', title: p.title, sub: p.headline, to: p.route ?? '/promotions' })
     // A few per group, so one long list never buries the rest.
     const per: Record<string, number> = {}
-    return hits.filter((h) => (per[h.group] = (per[h.group] ?? 0) + 1) <= (h.group === 'Markets' ? 4 : 5))
-  }, [q])
+    return all ? hits : hits.filter((h) => (per[h.group] = (per[h.group] ?? 0) + 1) <= (h.group === 'Markets' ? 4 : 5))
+  }, [q, all])
 }
 
 export function SearchPanel({ onClose, autoFocus = true }: { onClose?: () => void; autoFocus?: boolean }) {
@@ -81,12 +120,14 @@ export function SearchPanel({ onClose, autoFocus = true }: { onClose?: () => voi
   const [recent, setRecent] = useState<string[]>(readRecent)
   const [active, setActive] = useState(0)
   const hits = useSearch(q)
+  const everything = useSearch(q, true)
+  const [open, setOpen] = useState<string[]>([])
   const nav = useNavigate()
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (autoFocus) ref.current?.focus()
   }, [autoFocus])
-  useEffect(() => setActive(0), [q])
+  useEffect(() => (setActive(0), setOpen([])), [q])
 
   const go = (h: Hit) => {
     const next = [q.trim(), ...recent.filter((r) => r !== q.trim())].filter(Boolean).slice(0, 5)
@@ -99,7 +140,9 @@ export function SearchPanel({ onClose, autoFocus = true }: { onClose?: () => voi
     onClose?.()
     nav(h.to)
   }
-  const groups = (['Matches', 'Teams and players', 'Competitions', 'Markets', 'Promotions'] as const).map((g) => ({ g, items: hits.filter((h) => h.group === g) })).filter((x) => x.items.length)
+  const groups = (['Matches', 'Races', 'Teams and players', 'Competitions', 'Markets', 'Promotions'] as const)
+    .map((g) => ({ g, items: (open.includes(g) ? everything : hits).filter((h) => h.group === g), total: everything.filter((h) => h.group === g).length }))
+    .filter((x) => x.items.length)
   const flat = groups.flatMap((g) => g.items)
   const ambiguous = groups.find((g) => g.g === 'Matches')?.items.length ?? 0
 
@@ -183,7 +226,7 @@ export function SearchPanel({ onClose, autoFocus = true }: { onClose?: () => voi
             </ul>
             <div className="mb-2 text-[12px] font-bold tracking-[.1em] text-muted uppercase">Try</div>
             <div className="flex flex-wrap gap-2">
-              {['Northbridge', 'Costa shots', 'Lindqvist', 'Premier Division'].map((t) => (
+              {['Northbridge', 'Costa shots', 'Copper Lantern', 'Premier Darts'].map((t) => (
                 <button key={t} onClick={() => setQ(t)} className="h-9 rounded-full bg-chip px-3 text-[13.5px] font-semibold hover:bg-chip-hover">
                   {t}
                 </button>
@@ -194,14 +237,14 @@ export function SearchPanel({ onClose, autoFocus = true }: { onClose?: () => voi
         {q.trim().length >= 2 && flat.length === 0 && (
           <div className="px-3 py-10 text-center">
             <div className="font-display text-[19px] font-[760] tracking-[-0.03em]">No matches for “{q}”</div>
-            <p className="mt-1 text-[13.5px] text-secondary">This demo covers football, tennis and basketball. Try a team, player or competition.</p>
+            <p className="mt-1 text-[13.5px] text-secondary">Check the spelling, or try a team, player, horse or competition.</p>
           </div>
         )}
         {ambiguous > 1 && groups[0]?.g === 'Matches' && q.trim().split(' ').length === 1 && (
           <p className="px-3 pt-1 pb-2 text-[12.5px] text-secondary">More than one match fits “{q}”. Pick the one you mean — nothing is added to your slip.</p>
         )}
         <AnimatePresence initial={false}>
-          {groups.map(({ g, items }) => (
+          {groups.map(({ g, items, total }) => (
             <motion.div key={g} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-2">
               <div className="px-3 pt-2 pb-1.5 text-[12px] font-bold tracking-[.1em] text-muted uppercase">{g}</div>
               <ul>
@@ -214,7 +257,13 @@ export function SearchPanel({ onClose, autoFocus = true }: { onClose?: () => voi
                         onMouseEnter={() => setActive(idx)}
                         className={clsx('flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left', idx === active ? 'bg-chip' : '')}
                       >
-                        {h.ev ? (
+                        {h.silk ? (
+                          <SilkIcon silk={h.silk} size={30} />
+                        ) : h.sport ? (
+                          <span className="grid size-8 place-items-center rounded-full bg-chip text-secondary">
+                            <SportIcon sport={h.sport} size={16} />
+                          </span>
+                        ) : h.ev ? (
                           <span className="flex -space-x-2">
                             <Crest team={h.ev.home} size={24} />
                             <Crest team={h.ev.away} size={24} />
@@ -239,6 +288,11 @@ export function SearchPanel({ onClose, autoFocus = true }: { onClose?: () => voi
                   )
                 })}
               </ul>
+              {total > items.length && (
+                <button onClick={() => setOpen((o) => [...o, g])} className="ml-3 mt-1 text-[12.5px] font-semibold text-sel-ink hover:underline">
+                  Show all {total}
+                </button>
+              )}
             </motion.div>
           ))}
         </AnimatePresence>

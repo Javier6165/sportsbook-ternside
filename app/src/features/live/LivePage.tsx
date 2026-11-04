@@ -54,7 +54,7 @@ export function LivePage() {
 
         <div className="mt-6 flex items-center gap-3">
         <div className="no-scrollbar -mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 @tab:mx-0 @tab:px-0">
-          {[{ id: 'all' as const, name: 'All sports' }, ...SPORTS].map((x) => (
+          {[{ id: 'all' as const, name: 'All sports' }, ...SPORTS.filter((sp) => EVENTS.some((e) => e.status === 'live' && e.sport === sp.id))].map((x) => (
             <button
               key={x.id}
               onClick={() => setSport(x.id)}
@@ -131,7 +131,6 @@ export function LivePage() {
             </div>
           </section>
         )}
-        <p className="mt-10 text-[12px] text-muted">Live information can be delayed. Others may have more up-to-date information.</p>
       </div>
     </div>
   )

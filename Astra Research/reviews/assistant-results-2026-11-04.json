@@ -1,0 +1,246 @@
+[
+  {
+    "q": "What is an each way bet?",
+    "text": "Each way is two bets at the same stake: one to win, one to place. £5 each way costs £10. If the horse wins, both pay; if it finishes in the places, only the place bet pays, at a fraction of the odds (often 1/5 or 1/4). Terms depend on the number of runners and are shown on every racecard. Races with fewer than 5 runners are win only.",
+    "links": [
+      {
+        "label": "Today’s racing",
+        "to": "/sports/racing"
+      }
+    ]
+  },
+  {
+    "q": "How does each way work in golf?",
+    "text": "Each way is two bets at the same stake: one to win, one to place. £5 each way costs £10. If the horse wins, both pay; if it finishes in the places, only the place bet pays, at a fraction of the odds (often 1/5 or 1/4). Terms depend on the number of runners and are shown on every racecard. Races with fewer than 5 runners are win only.",
+    "links": [
+      {
+        "label": "Today’s racing",
+        "to": "/sports/racing"
+      }
+    ]
+  },
+  {
+    "q": "What is a dead heat?",
+    "text": "A dead heat is a tie for a paying place. Your stake is divided by the number tied, then paid at your odds — for example, two players tied for 10th in a Top 10 bet pays half."
+  },
+  {
+    "q": "What happens if three golfers tie for two places?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "How does Cash Out work?",
+    "text": "Cash Out closes a bet early for the amount offered at that moment. You can also take part of it — 25%, 50% or 75% — and leave the rest running. The offer can be lower than your stake; once you take it, the result no longer changes that part. It isn’t available on free bets, accumulators, system or each-way bets in this demo."
+  },
+  {
+    "q": "Can I partially cash out 50%?",
+    "text": "Cash Out closes a bet early for the amount offered at that moment. You can also take part of it — 25%, 50% or 75% — and leave the rest running. The offer can be lower than your stake; once you take it, the result no longer changes that part. It isn’t available on free bets, accumulators, system or each-way bets in this demo."
+  },
+  {
+    "q": "What happens if one leg of my Bet Builder is void?",
+    "text": "A Bet Builder combines up to 6 selections from the same football match into one bet. It’s priced together, because results in one match are linked — not by multiplying the prices. All conditions must win; a void one drops out at its archived price."
+  },
+  {
+    "q": "What is bookmaker margin?",
+    "text": "Each price converts to a percentage (1 ÷ odds). Add a market’s percentages up and you get more than 100% — the extra is the bookmaker’s margin. Match context on each match shows the percentages with the margin removed."
+  },
+  {
+    "q": "What does implied probability mean?",
+    "text": "Each price converts to a percentage (1 ÷ odds). Add a market’s percentages up and you get more than 100% — the extra is the bookmaker’s margin. Match context on each match shows the percentages with the margin removed."
+  },
+  {
+    "q": "How do I set a deposit limit?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "How do I take a time-out?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "How do I self-exclude?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "How do free bets work?",
+    "text": "A free bet replaces your stake: if it wins you get the winnings but not the free-bet stake (£5 at 3.00 returns £10, not £15). It has no cash value, lasts 7 days and needs odds of 1.50 or more.",
+    "links": [
+      {
+        "label": "Your free bets",
+        "to": "/promotions"
+      }
+    ]
+  },
+  {
+    "q": "What happens if a free bet is void?",
+    "text": "A free bet replaces your stake: if it wins you get the winnings but not the free-bet stake (£5 at 3.00 returns £10, not £15). It has no cash value, lasts 7 days and needs odds of 1.50 or more.",
+    "links": [
+      {
+        "label": "Your free bets",
+        "to": "/promotions"
+      }
+    ]
+  },
+  {
+    "q": "How does the Predictor work?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "What is an accumulator?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "What is a Trixie?",
+    "text": "System bets cover every combination of your selections, each as its own bet at your stake per bet: a Trixie is 3 doubles and a treble (4 bets) from 3 selections; a Yankee is 11 bets from 4. The total cost is stake × bets, shown before you review. Find them under Accumulator → More bet types."
+  },
+  {
+    "q": "What are system bets?",
+    "text": "System bets cover every combination of your selections, each as its own bet at your stake per bet: a Trixie is 3 doubles and a treble (4 bets) from 3 selections; a Yankee is 11 bets from 4. The total cost is stake × bets, shown before you review. Find them under Accumulator → More bet types."
+  },
+  {
+    "q": "Explain fractional odds 5/2",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "How do decimal odds work?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "What should I bet on?",
+    "text": "I don’t give tips, predictions or “safe bets” — nobody can promise a result. I can show what the prices imply for a match, or build a bet you’ve already decided on."
+  },
+  {
+    "q": "Give me a tip for Northbridge",
+    "text": "I don’t give tips or predictions. What the prices say for Northbridge FC v Southport Athletic: the match result odds are 2.10 / 3.40 / 3.60. Match context shows them as percentages, margin removed — that’s what the market thinks, not a forecast.",
+    "links": [
+      {
+        "label": "Match context",
+        "to": "/event/football-01"
+      }
+    ]
+  },
+  {
+    "q": "When do Kingsmere play?",
+    "text": "Kingsmere City v Northbridge United — Tomorrow 21:00 (Premier Division).",
+    "links": [
+      {
+        "label": "Kingsmere City v Northbridge United",
+        "to": "/event/football-03"
+      }
+    ]
+  },
+  {
+    "q": "Northbridge to win and Costa to score",
+    "text": "That’s a Bet Builder on Northbridge FC v Southport Athletic, priced together at 3.45. Every condition must win. Review it in your betslip before you place it.",
+    "draft": {
+      "kind": "builder",
+      "eventId": "football-01",
+      "title": "Northbridge FC v Southport Athletic",
+      "legs": [
+        {
+          "marketId": "RESULT_90",
+          "marketName": "Match result",
+          "selectionId": "HOME",
+          "label": "Northbridge FC",
+          "odds": "2.10",
+          "period": "90 min + stoppage"
+        },
+        {
+          "marketId": "ANYTIME_SCORER_90",
+          "marketName": "Anytime goalscorer",
+          "selectionId": "SCORER_COSTA",
+          "label": "Daniel Costa",
+          "odds": "2.30",
+          "period": "90 min + stoppage"
+        }
+      ],
+      "odds": "3.45"
+    }
+  },
+  {
+    "q": "Who will win Northbridge v Eastford?",
+    "text": "I don’t give tips or predictions. What the prices say for Northbridge FC v Southport Athletic: the match result odds are 2.10 / 3.40 / 3.60. Match context shows them as percentages, margin removed — that’s what the market thinks, not a forecast.",
+    "links": [
+      {
+        "label": "Match context",
+        "to": "/event/football-01"
+      }
+    ]
+  },
+  {
+    "q": "What is eech way?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "How do I cash ot?",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "¿Qué es una apuesta each way?",
+    "text": "Each way is two bets at the same stake: one to win, one to place. £5 each way costs £10. If the horse wins, both pay; if it finishes in the places, only the place bet pays, at a fraction of the odds (often 1/5 or 1/4). Terms depend on the number of runners and are shown on every racecard. Races with fewer than 5 runners are win only.",
+    "links": [
+      {
+        "label": "Today’s racing",
+        "to": "/sports/racing"
+      }
+    ]
+  },
+  {
+    "q": "blorple purple banana",
+    "text": "I can build a bet from a description — try “Northbridge to win and over 2.5 goals” — explain a rule (“what if Costa doesn’t play?”), or find a match (“when do Eastford play?”). I don’t give tips."
+  },
+  {
+    "q": "Northbridge to win and under 2 goals",
+    "text": "That’s a Bet Builder on Northbridge FC v Southport Athletic, priced together at 8.90. Every condition must win. Review it in your betslip before you place it.",
+    "draft": {
+      "kind": "builder",
+      "eventId": "football-01",
+      "title": "Northbridge FC v Southport Athletic",
+      "legs": [
+        {
+          "marketId": "RESULT_90",
+          "marketName": "Match result",
+          "selectionId": "HOME",
+          "label": "Northbridge FC",
+          "odds": "2.10",
+          "period": "90 min + stoppage"
+        },
+        {
+          "marketId": "TOTAL_1_5_90",
+          "marketName": "Total goals 1.5",
+          "selectionId": "TOTAL_1_5_90_U",
+          "label": "Under 1.5",
+          "odds": "3.95",
+          "period": "90 min + stoppage"
+        }
+      ],
+      "odds": "8.90"
+    }
+  },
+  {
+    "q": "Northbridge to win and over 9.5 corners",
+    "text": "That’s a Bet Builder on Northbridge FC v Southport Athletic, priced together at 3.80. Every condition must win. Review it in your betslip before you place it.",
+    "draft": {
+      "kind": "builder",
+      "eventId": "football-01",
+      "title": "Northbridge FC v Southport Athletic",
+      "legs": [
+        {
+          "marketId": "RESULT_90",
+          "marketName": "Match result",
+          "selectionId": "HOME",
+          "label": "Northbridge FC",
+          "odds": "2.10",
+          "period": "90 min + stoppage"
+        },
+        {
+          "marketId": "CORNERS_9_5",
+          "marketName": "Total corners 9.5",
+          "selectionId": "CORNERS_9_5_O",
+          "label": "Over 9.5",
+          "odds": "1.85",
+          "period": "90 min + stoppage"
+        }
+      ],
+      "odds": "3.80"
+    }
+  }
+]

@@ -1,0 +1,2 @@
+import { chromium } from '../../../app/node_modules/playwright/index.mjs';
+const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:390,height:844}});await p.goto('http://localhost:5173/#/sports');await p.waitForTimeout(1200);console.log((await p.locator('body').innerText()).slice(0,10000));console.log(await p.locator('button').evaluateAll(es=>es.map(e=>[e.innerText,e.getAttribute('aria-label')])));await b.close();

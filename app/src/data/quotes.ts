@@ -14,7 +14,9 @@ export const groupOf = (sel: string): BuilderGroupId =>
   ['HOME', 'DRAW', 'AWAY'].includes(sel) ? 'result' : ['OVER_2_5', 'UNDER_2_5'].includes(sel) ? 'total' : 'player'
 
 const ORDER = ['HOME', 'DRAW', 'AWAY', 'OVER_2_5', 'UNDER_2_5', 'PLAYER_2_SOT']
-export const quoteKey = (sels: string[]) => [...sels].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('+')
+// Known ids keep Astra's order; any other id sorts after them alphabetically, so a key never depends on pick order.
+const rank = (x: string) => (ORDER.includes(x) ? ORDER.indexOf(x) : ORDER.length)
+export const quoteKey = (sels: string[]) => [...sels].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).join('+')
 
 export const QUOTES_QV1: Record<string, string> = {
   HOME: '2.10',
@@ -44,7 +46,7 @@ export const QUOTES_QV1: Record<string, string> = {
 
 export const quoteFor = (sels: string[], table: Record<string, string> = QUOTES_QV1) => (sels.length ? table[quoteKey(sels)] : undefined)
 
-/** Plain-English rules shown next to each market (RULES-GB-01 rev 0.4). */
+/** Plain-English rules shown next to each market (RULES-GB-01 rev 0.5). */
 export const MARKET_RULES: Record<string, string> = {
   RESULT_90: 'Settled on the score after 90 minutes plus stoppage time. Extra time and penalties don’t count.',
   DOUBLE_CHANCE_90: 'Covers two of the three possible results after 90 minutes plus stoppage time.',

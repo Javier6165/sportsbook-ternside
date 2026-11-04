@@ -1,6 +1,6 @@
 import { shortName } from '../../data/catalog'
 import clsx from 'clsx'
-import { AlertTriangle, ArrowRight, Gift, Info, Trash2, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Gift, Info, Trash2, X, ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -8,26 +8,30 @@ import { eventById } from '../../data/catalog'
 import { accaOdds, D, EDITABLE_AMOUNT, fmtMoney, fmtOdds, grossReturn, isValidStake } from '../../domain/money'
 import { kickoffTime } from '../../lib/time'
 import { currentOdds, isClosedDraft, useAccountNow, useLiveClock, useStore, type DraftGroup } from '../../state/store'
+import { slipTotals } from '../../state/slip'
 import { freeBetReturn, usableFreeBets } from '../../domain/promos'
+import { lineCount, maxReturn, systemById, systemsFor } from '../../domain/systems'
+import { SGM_MAX, sgmQuote } from '../../domain/sgm'
 import { CountUp } from '../../ui/CountUp'
 import { BRAND_GRADIENT, matchGradient } from '../../ui/MatchField'
 import { Perforation } from '../../ui/Perforation'
-import { planBets, splitAcca, type AcceptedBet } from '../../domain/bets'
+import { ewOf, ewTermsFor, planBets, splitAcca, type AcceptedBet } from '../../domain/bets'
+import { ewReturn, ewStake, placeOdds, termsLabel, type EwTerms } from '../../domain/eachway'
 import { EVENT_NOW } from '../../data/catalog'
 import { CheckingStep, DoneStep, NotPlacedStep, PlacingStep, PriceChangedStep, ReviewStep } from './Review'
 import { receiptId } from '../../domain/bets'
-import { groupOf, quoteFor, quoteKey } from '../../data/quotes'
+import { quoteKey } from '../../data/quotes'
 import { Layers as LayersIcon } from 'lucide-react'
 
 const ease = [0.16, 1, 0.3, 1] as const
 const money = (n: number) => fmtMoney(n.toFixed(2))
 const first = shortName
 
-function StakeInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+function StakeInput({ value, onChange, label, title = 'Stake' }: { value: string; onChange: (v: string) => void; label: string; title?: string }) {
   const invalid = value !== '' && !isValidStake(value)
   return (
     <label className="block min-w-0 flex-1">
-      <span className="mb-1 block text-[11.5px] font-semibold text-secondary">Stake</span>
+      <span className="mb-1 block text-[11.5px] font-semibold text-secondary">{title}</span>
       <span
         className={clsx(
           'flex h-12 items-center rounded-[14px] bg-chip px-3.5 transition-shadow focus-within:bg-surface focus-within:shadow-[0_0_0_2px_var(--color-action)]',
@@ -52,13 +56,64 @@ function StakeInput({ value, onChange, label }: { value: string; onChange: (v: s
   )
 }
 
-function ReturnBox({ stake, odds }: { stake: string; odds: string }) {
+/** Quick stakes: neutral amounts that fill the field; nothing is pre-selected and the field stays editable. */
+function QuickStakes({ value, onPick }: { value: string; onPick: (v: string) => void }) {
+  return (
+    <div className="flex gap-1.5" role="group" aria-label="Quick stakes">
+      {['1', '5', '10', '20'].map((v) => (
+        <button key={v} type="button" onClick={() => onPick(v)} aria-pressed={value === v} className={clsx('h-10 min-w-11 flex-1 rounded-full text-[13px] font-semibold tnum transition-colors', value === v ? 'bg-ink text-white' : 'bg-chip text-ink hover:bg-chip-hover')}>
+          £{v}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function ReturnBox({ stake, odds, ew }: { stake: string; odds: string; ew?: EwTerms }) {
   const ok = isValidStake(stake)
-  const r = ok ? grossReturn(stake, odds) : D(0)
+  const r = ok ? (ew ? ewReturn(stake, odds, ew) : grossReturn(stake, odds)) : D(0)
   return (
     <div className="min-w-0 flex-1 text-right">
       <span className="mb-1 block text-[11.5px] font-semibold text-secondary">Potential return</span>
       <span className="flex h-12 items-center justify-end font-display text-[20px] font-[720] tracking-[-0.02em] tnum">{ok ? <CountUp value={r.toNumber()} format={money} /> : <span className="text-[#b9bec8]">£0.00</span>}</span>
+    </div>
+  )
+}
+
+/** Racing and golf: win and place as two equal bets, so the total stake doubles. Terms come from the market. */
+function EachWayToggle({ g, odds }: { g: DraftGroup; odds: string }) {
+  const { d } = useStore()
+  const t = ewTermsFor(g)
+  if (!t) return null
+  const on = !!g.eachWay && !g.freeBetId
+  const unit = isValidStake(g.stake) ? g.stake : null
+  return (
+    <div className="mx-4 mb-3 rounded-[14px] bg-chip/70 px-3 py-2.5">
+      <button role="switch" aria-checked={on} onClick={() => d({ type: 'eachWay', groupId: g.id, on: !on })} className="flex w-full items-center gap-3 text-left">
+        <span className={clsx('relative h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-action' : 'bg-line-strong')}>
+          <motion.span layout className={clsx('absolute top-0.5 size-5 rounded-full bg-white shadow', on ? 'right-0.5' : 'left-0.5')} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13.5px] font-semibold">Each way</span>
+          <span className="block text-[12px] text-secondary">{termsLabel(t)} · place at {fmtOdds(placeOdds(odds, t).toDecimalPlaces(2).toFixed(2))}</span>
+        </span>
+      </button>
+      <AnimatePresence initial={false}>
+        {on && (
+          <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden text-[12px] leading-snug text-secondary">
+            <span className="block pt-2">
+              {unit ? (
+                <>
+                  Two bets: {fmtMoney(unit)} to win and {fmtMoney(unit)} to place. <b className="font-semibold text-ink">Total stake {fmtMoney(ewStake(unit).toFixed(2))}.</b>
+                </>
+              ) : (
+                'Two bets at your stake: one to win, one to place. The total stake is doubled.'
+              )}{' '}
+              A win pays both; a place pays the place bet only.
+            </span>
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -122,6 +177,7 @@ function SlipPass({ g }: { g: DraftGroup }) {
   const changed = !closed && now !== g.odds
   const isBuilder = g.type === 'builder'
   const fb = s.mode === 'singles' ? s.freeBets.find((f) => f.id === g.freeBetId && f.status === 'available') : undefined
+  const ew = s.mode === 'singles' ? ewOf(g) : undefined
 
   return (
     <motion.li
@@ -135,10 +191,12 @@ function SlipPass({ g }: { g: DraftGroup }) {
       <div className="on-dark flex items-center gap-2 px-4 py-3 text-white" style={{ background: matchGradient(ev) }}>
         <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">
           {isBuilder ? 'Bet Builder · ' : ''}
-          {ev.outright ? `${ev.home.name} · Outright` : `${first(ev.home.name)} v ${first(ev.away.name)} · ${g.live ? 'Live' : kickoffTime(ev.startsAt)}`}
+          {ev.race ? `${kickoffTime(ev.startsAt)} ${ev.home.name} · ${ev.race.distance}` : ev.outright ? `${ev.home.name} · Outright` : `${first(ev.home.name)} v ${first(ev.away.name)} · ${g.live ? 'Live' : kickoffTime(ev.startsAt)}`}
         </span>
-        <button onClick={() => d({ type: 'remove', groupId: g.id })} aria-label={`Remove ${isBuilder ? 'Bet Builder' : g.legs[0].label}`} className="-mr-1.5 grid size-7 place-items-center rounded-full bg-black/15 hover:bg-black/30">
-          <X size={14} />
+        <button onClick={() => d({ type: 'remove', groupId: g.id })} aria-label={`Remove ${isBuilder ? 'Bet Builder' : g.legs[0].label}`} className="-my-2 -mr-2.5 grid size-11 place-items-center rounded-full hover:bg-black/20">
+          <span className="grid size-7 place-items-center rounded-full bg-black/15">
+            <X size={14} />
+          </span>
         </button>
       </div>
 
@@ -151,7 +209,7 @@ function SlipPass({ g }: { g: DraftGroup }) {
                 <span className="relative mt-[3px] size-3.5 shrink-0 rounded-full border-[2.5px] border-action bg-surface" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14px] leading-tight font-semibold">{l.label}</span>
-                  <span className="block text-[12px] text-secondary">{l.period}</span>
+                  <span className="block text-[12px] text-secondary">{l.marketName === 'Match result' ? l.period : `${l.marketName} · ${l.period}`}</span>
                 </span>
               </li>
             ))}
@@ -202,15 +260,21 @@ function SlipPass({ g }: { g: DraftGroup }) {
           <FreeStake amount={fb.amount} odds={changed ? now : g.odds} />
         ) : (
           <>
-            <StakeInput value={g.stake} onChange={(v) => d({ type: 'stake', groupId: g.id, value: v })} label={`Stake for ${isBuilder ? 'Bet Builder' : g.legs[0].label}`} />
-            <ReturnBox stake={g.stake} odds={changed ? now : g.odds} />
+            <StakeInput value={g.stake} onChange={(v) => d({ type: 'stake', groupId: g.id, value: v })} label={`${ew ? 'Stake per part' : 'Stake'} for ${isBuilder ? 'Bet Builder' : g.legs[0].label}`} />
+            <ReturnBox stake={g.stake} odds={changed ? now : g.odds} ew={ew} />
           </>
         )}
       </div>
-      {s.mode === 'singles' && <FreeBetToggle g={g} odds={changed ? now : g.odds} />}
+      {!fb && (
+        <div className="px-4 pb-3">
+          <QuickStakes value={g.stake} onPick={(v) => d({ type: 'stake', groupId: g.id, value: v })} />
+        </div>
+      )}
+      {s.mode === 'singles' && <EachWayToggle g={g} odds={changed ? now : g.odds} />}
+      {s.mode === 'singles' && !ew && <FreeBetToggle g={g} odds={changed ? now : g.odds} />}
       </>
       )}
-      {isBuilder && (
+      {isBuilder && ev.builder && (
         <Link to={`/event/${ev.id}?tab=builder&explain=1`} className="mx-4 mb-4 flex items-center gap-1.5 text-[12.5px] font-semibold text-sel-ink hover:underline">
           <Info size={14} /> How this bet works
         </Link>
@@ -219,58 +283,72 @@ function SlipPass({ g }: { g: DraftGroup }) {
   )
 }
 
-const BUILDABLE = ['HOME', 'DRAW', 'AWAY', 'OVER_2_5', 'UNDER_2_5', 'PLAYER_2_SOT']
-
-/** C48 · Offer an explicit Bet Builder when 2–3 compatible singles share a builder match. */
+/** C48 generalised: 2+ singles from the same pre-match football match can become one Bet Builder, priced together. */
 function ConvertOffer({ groups }: { groups: DraftGroup[] }) {
-  const { d } = useStore()
-  const [open, setOpen] = useState(false)
+  const { s, d } = useStore()
+  const [opened, setOpen] = useState(false)
   const byEvent = new Map<string, DraftGroup[]>()
   for (const g of groups) {
-    if (g.type !== 'single' || g.live || !BUILDABLE.includes(g.legs[0].selectionId)) continue
+    if (g.type !== 'single' || g.live) continue
     const ev = eventById(g.eventId)
-    if (!ev?.builder || ev.status !== 'scheduled') continue
+    if (!ev || ev.sport !== 'football' || ev.status !== 'scheduled' || ev.outright) continue
     byEvent.set(g.eventId, [...(byEvent.get(g.eventId) ?? []), g])
   }
   const cand = [...byEvent.values()].find((gs) => gs.length >= 2)
   if (!cand) return null
-  const ids = cand.map((g) => g.legs[0].selectionId)
-  const distinctGroups = new Set(ids.map(groupOf)).size === ids.length
-  const pick = cand.slice(0, 3)
-  const price = distinctGroups ? quoteFor(pick.map((g) => g.legs[0].selectionId)) : undefined
+  const pick = cand.slice(0, SGM_MAX)
+  const left = cand.slice(SGM_MAX)
+  const q = sgmQuote(cand[0].eventId, pick.map((g) => ({ ...g.legs[0] })))
+  const open = opened || s.convertFocus === cand[0].eventId
+  const close = () => (setOpen(false), s.convertFocus && d({ type: 'patch', patch: { convertFocus: null } }))
+  const cleared = pick.filter((g) => g.stake && isValidStake(g.stake))
+  const product = pick.reduce((t, g) => t * Number(g.odds), 1)
   const ev = eventById(cand[0].eventId)!
   return (
     <div className="mb-3 rounded-[20px] border border-dashed border-sel-ink/40 bg-sel/60 p-4 text-[13px]">
       <div className="flex items-start gap-2.5">
         <LayersIcon size={17} className="mt-0.5 shrink-0 text-sel-ink" />
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-sel-ink">{pick.length} picks from {shortName(ev.home.name)} v {shortName(ev.away.name)}</div>
-          <p className="mt-0.5 text-secondary">
-            {price ? 'You can combine them into one Bet Builder, priced together.' : 'Two of these are from the same market, so they can’t share a Bet Builder. They stay as separate singles.'}
-          </p>
-          {price && !open && (
+          <div className="font-semibold text-sel-ink">
+            {pick.length} picks from {shortName(ev.home.name)} v {shortName(ev.away.name)}
+          </div>
+          <p className="mt-0.5 text-secondary">{q.ok ? 'Combine them into one Bet Builder: one stake, one joint price.' : `${q.reason} They stay as separate singles.`}</p>
+          {q.ok && !open && (
             <button onClick={() => setOpen(true)} className="mt-2 font-semibold text-sel-ink hover:underline">
-              Review as Bet Builder
+              Combine at {q.odds}
             </button>
           )}
         </div>
       </div>
       <AnimatePresence>
-        {open && price && (
+        {open && q.ok && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className="mt-3 rounded-[14px] bg-surface p-3.5">
               <div className="flex items-baseline justify-between">
                 <span className="font-semibold">Bet Builder · one joint price</span>
-                <span className="font-display text-[20px] font-[780] tnum">{price}</span>
+                <span className="font-display text-[20px] font-[780] tnum">{q.odds}</span>
               </div>
-              <p className="mt-1.5 text-[12px] text-secondary">
-                This replaces the {pick.length} singles above. All conditions must win. Your stake starts empty — separate stakes aren’t carried over or added up.
+              <ul className="mt-2 space-y-1 text-[12.5px]">
+                {pick.map((g) => (
+                  <li key={g.id} className="flex items-center gap-2">
+                    <span className="size-1.5 shrink-0 rounded-full bg-action" />
+                    <span className="min-w-0 flex-1 truncate">
+                      {g.legs[0].label} <span className="text-secondary">· {g.legs[0].marketName}</span>
+                    </span>
+                    <span className="text-secondary tnum">{g.odds}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-[12px] text-secondary">
+                Priced together because these results are linked — not {product.toFixed(2)}, which multiplying them would give. All must win. These {pick.length} singles are replaced by one Bet Builder with an empty stake.
               </p>
+              {cleared.length > 0 && <p className="mt-1.5 text-[12px] font-medium text-warn-ink">Stakes cleared: {cleared.map((g) => `${fmtMoney(g.stake)} on ${g.legs[0].label}`).join(', ')}.</p>}
+              {left.length > 0 && <p className="mt-1.5 text-[12px] font-medium text-secondary">Up to {SGM_MAX} per Bet Builder. Staying as singles: {left.map((g) => g.legs[0].label).join(', ')}.</p>}
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button onClick={() => setOpen(false)} className="h-10 rounded-[12px] bg-chip font-semibold">
+                <button onClick={close} className="h-10 rounded-[12px] bg-chip font-semibold">
                   Keep singles
                 </button>
-                <button onClick={() => d({ type: 'convertToBuilder', groupIds: pick.map((g) => g.id), odds: price })} className="h-10 rounded-[12px] bg-ink font-semibold text-white">
+                <button onClick={() => (d({ type: 'convertToBuilder', groupIds: pick.map((g) => g.id), odds: q.odds }), close())} className="h-10 rounded-[12px] bg-ink font-semibold text-white">
                   Use as Bet Builder
                 </button>
               </div>
@@ -320,23 +398,23 @@ export function Betslip({ onClose }: { onClose?: () => void }) {
   const singles = accaLegs
   const accaReason = accaLegs.length < 2 ? (n < 2 ? 'Add selections from at least two different matches.' : 'You need at least two pre-match selections from different matches.') : null
   const accaPrice = accaOdds(singles.map((g) => g.odds))
+  // Advanced: system bets over the same qualifying selections (Doubles, Trixie, Yankee…).
+  const systems = systemsFor(singles.length)
+  const system = s.accaKind !== 'acca' ? systemById(s.accaKind, singles.length) : undefined
+  const lines = system ? lineCount(system, singles.length) : 1
+  const [moreTypes, setMoreTypes] = useState(!!system)
 
-  const fbOf = (g: DraftGroup) => s.freeBets.find((f) => f.id === g.freeBetId && f.status === 'available' && D(g.odds).gte(f.minOdds))
-  const freeUsed = s.mode === 'singles' ? open.filter(fbOf) : []
-  const totalStake = s.mode === 'singles' ? open.reduce((a, g) => (!fbOf(g) && isValidStake(g.stake) ? a.plus(g.stake) : a), D(0)) : isValidStake(s.accaStake) && !accaReason ? D(s.accaStake) : D(0)
-  const totalReturn =
-    s.mode === 'singles'
-      ? open.reduce((a, g) => (fbOf(g) ? a.plus(freeBetReturn(fbOf(g)!.amount, g.odds)) : isValidStake(g.stake) ? a.plus(grossReturn(g.stake, g.odds)) : a), D(0))
-      : isValidStake(s.accaStake) && !accaReason
-        ? grossReturn(s.accaStake, accaPrice)
-        : D(0)
+  const totals = slipTotals(s)
+  const freeUsed = totals.freeUsed
+  const totalStake = accaReason && s.mode === 'acca' ? D(0) : totals.stake
+  const totalReturn = accaReason && s.mode === 'acca' ? D(0) : totals.ret
   const ready = totalStake.gt(0) || freeUsed.length > 0
   const priceMoved = open.some((g) => currentOdds(g, tick) !== g.odds)
 
   const startReview = () => {
     const at = new Date(Date.parse(EVENT_NOW) + elapsed * 1000).toISOString()
     const groups = s.mode === 'acca' ? accaLegs : open
-    const plan = planBets(groups, s.mode, s.accaStake, at, s.freeBets)
+    const plan = planBets(groups, s.mode, s.accaStake, at, s.freeBets, s.mode === 'acca' ? system : undefined)
     setPlanned(plan.map((p) => p.bet))
     setConsumes(plan.flatMap((p) => p.consumes))
     setStep('review')
@@ -493,9 +571,18 @@ export function Betslip({ onClose }: { onClose?: () => void }) {
           </div>
         ) : (
           <div className="overflow-hidden rounded-[24px] bg-surface">
+            {s.accaKind !== 'acca' && !system && (
+              <div role="status" className="m-3 mb-0 flex items-start gap-2 rounded-[14px] bg-warn px-3 py-2.5 text-[12.5px] text-warn-ink">
+                <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                <span className="flex-1">Your selections changed, so the system bet you picked no longer fits. This is now one accumulator — check the bet type and stake.</span>
+                <button onClick={() => d({ type: 'accaKind', kind: 'acca' })} className="font-semibold underline">
+                  OK
+                </button>
+              </div>
+            )}
             <div className="flex items-baseline justify-between px-4 pt-4">
-              <span className="font-display text-[19px] font-[740] tracking-[-0.03em]">{singles.length}-fold accumulator</span>
-              <span className="font-display text-[22px] font-[760] tracking-[-0.03em] tnum">{fmtOdds(accaPrice)}</span>
+              <span className="font-display text-[19px] font-[740] tracking-[-0.03em]">{system ? `${system.name} · ${lines} bets` : `${singles.length}-fold accumulator`}</span>
+              {!system && <span className="font-display text-[22px] font-[760] tracking-[-0.03em] tnum">{fmtOdds(accaPrice)}</span>}
             </div>
             <ol className="mt-3 space-y-2.5 px-4">
               {singles.map((g) => {
@@ -514,7 +601,39 @@ export function Betslip({ onClose }: { onClose?: () => void }) {
                 )
               })}
             </ol>
-            <p className="mt-3 px-4 text-[12px] text-secondary">Every selection must win.</p>
+            <p className="mt-3 px-4 text-[12px] text-secondary">{system ? `${system.blurb}. Each line is its own bet; a void selection drops out of its lines.` : 'Every selection must win.'}</p>
+            {systems.length > 0 && (
+              <div className="mx-4 mt-3 rounded-[14px] border border-line">
+                <button onClick={() => setMoreTypes((m) => !m)} aria-expanded={moreTypes} className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-semibold">
+                  <span>
+                    More bet types <span className="font-medium text-secondary">· system bets</span>
+                  </span>
+                  <motion.span animate={{ rotate: moreTypes ? 180 : 0 }}>
+                    <ChevronDown size={16} />
+                  </motion.span>
+                </button>
+                <AnimatePresence initial={false}>
+                  {moreTypes && (
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                      <div role="radiogroup" aria-label="Bet type" className="grid gap-1 px-2 pb-2">
+                        {[{ id: 'acca', name: 'Accumulator', blurb: 'One bet, every selection must win', count: 1 }, ...systems.map((x) => ({ id: x.id, name: x.name, blurb: x.blurb, count: lineCount(x, singles.length) }))].map((o) => (
+                          <button key={o.id} role="radio" aria-checked={s.accaKind === o.id || (o.id === 'acca' && !system)} onClick={() => d({ type: 'accaKind', kind: o.id })} className={clsx('flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-left', (s.accaKind === o.id || (o.id === 'acca' && !system)) ? 'bg-sel text-sel-ink' : 'hover:bg-chip')}>
+                            <span className={clsx('grid size-4 shrink-0 place-items-center rounded-full border-2', (s.accaKind === o.id || (o.id === 'acca' && !system)) ? 'border-sel-ink' : 'border-line-strong')}>
+                              {(s.accaKind === o.id || (o.id === 'acca' && !system)) && <span className="size-2 rounded-full bg-sel-ink" />}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[13.5px] font-semibold">{o.name}</span>
+                              <span className="block truncate text-[11.5px] opacity-75">{o.blurb}</span>
+                            </span>
+                            <span className="text-[12px] font-semibold tnum">{o.count} {o.count === 1 ? 'bet' : 'bets'}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
             {accaOut.length > 0 && (
               <div className="mx-4 mt-3 rounded-[14px] bg-chip px-3.5 py-2.5 text-[12px] text-secondary">
                 <div className="font-semibold text-ink">Not in this accumulator</div>
@@ -526,9 +645,22 @@ export function Betslip({ onClose }: { onClose?: () => void }) {
               </div>
             )}
             <Perforation />
-            <div className="flex gap-3 px-4 pb-4">
-              <StakeInput value={s.accaStake} onChange={(v) => d({ type: 'accaStake', value: v })} label="Accumulator stake" />
-              <ReturnBox stake={s.accaStake} odds={accaPrice.toString()} />
+            <div className="flex gap-3 px-4 pb-3">
+              <StakeInput value={s.accaStake} onChange={(v) => d({ type: 'accaStake', value: v })} label={system ? 'Stake per bet' : 'Accumulator stake'} title={system ? 'Stake per bet' : 'Stake'} />
+              {system ? (
+                <div className="min-w-0 flex-1 text-right">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-secondary">Up to · if all win</span>
+                  <span className="flex h-12 flex-col items-end justify-center">
+                    <span className="font-display text-[20px] leading-none font-[720] tracking-[-0.02em] tnum">{isValidStake(s.accaStake) ? fmtMoney(maxReturn(system, singles.map((g) => g.odds), s.accaStake)) : '£0.00'}</span>
+                    <span className="mt-1 text-[11.5px] text-secondary tnum">{isValidStake(s.accaStake) ? `${fmtMoney(s.accaStake)} × ${lines} = ${fmtMoney(D(s.accaStake).times(lines))}` : `${lines} bets`}</span>
+                  </span>
+                </div>
+              ) : (
+                <ReturnBox stake={s.accaStake} odds={accaPrice.toString()} />
+              )}
+            </div>
+            <div className="px-4 pb-4">
+              <QuickStakes value={s.accaStake} onPick={(v) => d({ type: 'accaStake', value: v })} />
             </div>
           </div>
         )}
@@ -552,7 +684,7 @@ export function Betslip({ onClose }: { onClose?: () => void }) {
           >
             {ready ? (
               <>
-                Review {s.mode === 'acca' ? 'accumulator' : n > 1 ? 'bets' : 'bet'} · <span className="tnum">{totalStake.gt(0) ? fmtMoney(totalStake) : 'free bet'}</span>{totalStake.gt(0) && freeUsed.length > 0 && <span className="font-medium opacity-70"> + free bet</span>}
+                Review {s.mode === 'acca' ? (system ? system.name : 'accumulator') : n > 1 ? 'bets' : 'bet'} · <span className="tnum">{totalStake.gt(0) ? fmtMoney(totalStake) : 'free bet'}</span>{totalStake.gt(0) && freeUsed.length > 0 && <span className="font-medium opacity-70"> + free bet</span>}
               </>
             ) : (
               'Add a stake to continue'
@@ -560,7 +692,7 @@ export function Betslip({ onClose }: { onClose?: () => void }) {
           </motion.button>
 
           <p className="mt-3 text-center text-[11.5px] text-muted">
-            18+ · Fictional money ·{' '}
+            18+ ·{' '}
             <Link to="/safer-gambling" className="underline hover:text-ink">
               Deposit limits
             </Link>

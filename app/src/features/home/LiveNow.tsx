@@ -21,11 +21,9 @@ export function MarketView({ prices, labels, colors }: { prices: string[]; label
   const sum = inv.reduce((a, b) => a + b, 0)
   const pct = inv.map((v) => Math.round((v / sum) * 100))
   return (
-    <div>
-      <div className="mb-1.5 flex justify-between text-[11px] font-semibold text-secondary">
-        <span>Implied by odds</span>
-        <span>margin removed</span>
-      </div>
+    // Phones lead with score and prices; the implied-odds read is on the match page.
+    <div className="hidden @tab:block">
+      <div className="mb-1.5 text-[11px] font-semibold text-secondary">Implied probability</div>
       <div className="flex h-2 gap-[3px] overflow-hidden rounded-full" aria-hidden="true">
         {pct.map((p, i) => (
           <motion.span key={i} animate={{ flexGrow: Math.max(p, 4) }} transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }} className="h-full rounded-full" style={{ flexBasis: 0, background: colors[i] }} />
@@ -153,7 +151,6 @@ export function LiveNow({ mine, other }: { mine: SportEvent[]; other: SportEvent
           {all ? 'Show less' : `${hidden} more live`}
         </button>
       )}
-      <p className="mt-3 text-[12px] text-muted">Live information can be delayed. Others may have more up-to-date information.</p>
     </section>
   )
 }

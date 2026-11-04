@@ -89,8 +89,8 @@ function FormRow({ form, label, color }: { form: string; label: string; color: s
 }
 
 /** Advanced layer: the technical names, each with a one-line definition. */
-export function Advanced({ rows, dark }: { rows: { label: string; home: string; away: string; def: string }[]; dark?: boolean }) {
-  const [open, setOpen] = useState(false)
+export function Advanced({ rows, dark, initialOpen = false }: { rows: { label: string; home: string; away: string; def: string }[]; dark?: boolean; initialOpen?: boolean }) {
+  const [open, setOpen] = useState(initialOpen)
   return (
     <div className={clsx('rounded-[22px]', dark ? 'bg-white/[.05] ring-1 ring-white/[.06]' : 'bg-surface')}>
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3 px-5 py-4 text-left">
@@ -206,7 +206,6 @@ export function LiveStory({ ev }: { ev: SportEvent }) {
         <h3 id="story-title" className="font-display text-[22px] font-[780] tracking-[-0.04em]">
           The story so far
         </h3>
-        <span className="text-[11.5px] font-semibold text-muted">Fictional live data</span>
       </div>
       {ev.live?.detail && <p className="mb-3 text-[15px] text-secondary">{ev.live.detail}.</p>}
       <ul className="grid gap-3 @tab:grid-cols-3">{items}</ul>
@@ -218,9 +217,9 @@ export function LiveStory({ ev }: { ev: SportEvent }) {
 }
 
 /** Pre-match: "What the numbers say". */
-export function PreMatchStats({ ev, brief }: { ev: SportEvent; brief: ReactNode }) {
+export function PreMatchStats({ ev, brief, advancedOpen = false }: { ev: SportEvent; brief: ReactNode; advancedOpen?: boolean }) {
   const rows = MATCH_STATS[ev.id]
-  if (!rows) return <p className="rounded-[24px] bg-surface p-6 text-[14px] text-secondary">No detailed stats for this fixture in the demo.</p>
+  if (!rows) return <p className="rounded-[24px] bg-surface p-6 text-[14px] text-secondary">Detailed stats for this fixture aren’t available yet.</p>
   const hc = teamColor(ev.home)
   const ac = teamColor(ev.away)
   const H = short(ev.home.name)
@@ -276,13 +275,13 @@ export function PreMatchStats({ ev, brief }: { ev: SportEvent; brief: ReactNode 
         </Insight>
       </ul>
       <Advanced
+        initialOpen={advancedOpen}
         rows={[
-          ...rows.map((r) => ({ label: r.label, home: r.home, away: r.away, def: r.label.includes('Clean') ? 'Games without conceding' : r.label.includes('Shots') ? 'Shots that needed a save or went in' : 'Recent form, fictional data' })),
+          ...rows.map((r) => ({ label: r.label, home: r.home, away: r.away, def: r.label.includes('Clean') ? 'Games without conceding' : r.label.includes('Shots') ? 'Shots that needed a save or went in' : 'Average over the last five matches' })),
           { label: 'xG per game', home: '1.9', away: '1.4', def: 'Expected goals — the value of the chances a team creates' },
           { label: 'PPDA', home: '9.8', away: '12.1', def: 'How hard a team presses: lower means more pressing' },
         ]}
       />
-      <p className="px-1 text-[12px] text-muted">All statistics are fictional demo data.</p>
     </div>
   )
 }

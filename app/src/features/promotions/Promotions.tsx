@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ArrowLeft, Gift, Minus, Plus, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Gift, Minus, Plus, ShieldCheck, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -154,6 +154,13 @@ export function Predictor() {
         Matchday Predictor<span className="text-action">.</span>
       </h1>
       <p className="mt-2 text-[15px] text-secondary">{p.headline} No bet needed.</p>
+      <Link to="/community" className="mt-3 flex items-center gap-3 rounded-[18px] bg-surface px-4 py-3 text-[13.5px] hover:bg-chip">
+        <Users size={17} className="shrink-0 text-secondary" />
+        <span className="min-w-0 flex-1">
+          <b className="font-semibold">Everyone plays for the prize.</b> <span className="text-secondary">Your entry also scores in your private leagues, so you can see how you’re doing against friends.</span>
+        </span>
+        <span className="shrink-0 font-semibold text-sel-ink">Leagues</span>
+      </Link>
 
       <ol className="mt-6 space-y-2.5">
         {PREDICTOR_EVENTS.map((id, i) => {
@@ -165,7 +172,20 @@ export function Predictor() {
               <div className="text-[12px] font-semibold text-secondary">
                 {ev.stage} · {kickoffTime(ev.startsAt)}
               </div>
-              <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+              {/* Phones: one row per team, so full names fit next to the stepper. */}
+              <div className="mt-2 space-y-2 @tab:hidden">
+                {([0, 1] as const).map((k) => {
+                  const team = k === 0 ? ev.home : ev.away
+                  return (
+                    <div key={k} className="flex items-center gap-2.5">
+                      <Crest team={team} size={26} />
+                      <span className="min-w-0 flex-1 truncate font-display text-[16.5px] font-[720] tracking-[-0.03em]">{team.name}</span>
+                      <Stepper v={k === 0 ? h : a} onChange={(n) => set(k, n)} label={`${team.name} goals`} />
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="mt-2 hidden grid-cols-[1fr_auto_1fr] items-center gap-3 @tab:grid">
                 <span className="flex min-w-0 items-center gap-2.5 font-display text-[17px] font-[720] tracking-[-0.03em] @tab:text-[19px]">
                   <Crest team={ev.home} size={28} />
                   <span className="truncate">{shortName(ev.home.name)}</span>

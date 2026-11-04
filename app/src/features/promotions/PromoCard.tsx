@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronDown, Lock, ShieldCheck } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { PROMO_IMAGES } from '../../data/catalog'
 import { fmtMoney } from '../../domain/money'
 import { qualifiesMatchday, type Promo } from '../../domain/promos'
 import { useAccountNow, useStore, type State } from '../../state/store'
@@ -103,7 +104,15 @@ export function PromoCard({ p, compact = false, i = 0 }: { p: Promo; compact?: b
       className={clsx('flex h-full flex-col overflow-hidden rounded-[26px] bg-surface', status === 'not-eligible' && 'opacity-[.92]')}
       aria-labelledby={`promo-${p.id}`}
     >
-      <div className={clsx('on-dark relative flex items-end px-5 text-white', compact ? 'h-[104px] pb-4' : 'h-[132px] pb-5')} style={{ background: BRAND_GRADIENT }}>
+      <div className={clsx('on-dark relative isolate flex items-end overflow-hidden bg-nav px-5 text-white', compact ? 'h-[104px] pb-4' : 'h-[132px] pb-5')}>
+        {PROMO_IMAGES[p.id] ? (
+          <>
+            <img src={PROMO_IMAGES[p.id]} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-[75%_50%]" />
+            <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: 'linear-gradient(100deg, rgba(11,21,48,.94) 0%, rgba(20,36,96,.7) 42%, rgba(29,47,110,.15) 85%), linear-gradient(0deg, rgba(5,7,13,.45), transparent 60%)' }} />
+          </>
+        ) : (
+          <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: BRAND_GRADIENT }} />
+        )}
         <Visual p={p} />
         {p.freeToPlay && <span className="absolute top-4 right-4 rounded-full bg-white/15 px-2.5 py-1 text-[11.5px] font-semibold backdrop-blur-md">Free to play</span>}
         {p.audience === 'new' && <span className="absolute top-4 right-4 rounded-full bg-white/15 px-2.5 py-1 text-[11.5px] font-semibold backdrop-blur-md">New customers</span>}

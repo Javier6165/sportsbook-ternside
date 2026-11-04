@@ -1,0 +1,283 @@
+{
+  "date": "2026-11-04",
+  "tool": "built-in image_gen",
+  "integration_status": "Assets only; no code changed, no git or deployment.",
+  "assets": [
+    {
+      "id": "hero-racing",
+      "path": "app/public/images/hero-racing.jpg",
+      "format": "jpg",
+      "bytes": 337062,
+      "sha256": "3435399751243f9cb29884069e8fa650e81a5022259d12d4d89f6699ddfdd604",
+      "source_generation": "exec-8a0f4b0d-81b0-4ad8-80e7-c840cf84c686.png",
+      "native_dimensions": [
+        1840,
+        855
+      ],
+      "export_dimensions": [
+        2400,
+        1100
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": true,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=hero-racing]"
+    },
+    {
+      "id": "hero-racing-turf",
+      "path": "app/public/images/hero-racing-turf.jpg",
+      "format": "jpg",
+      "bytes": 293354,
+      "sha256": "01401b3e2b203346e9b67748078eb696d08b649ece86791d017f903acd67ba7f",
+      "source_generation": "exec-bdd7ccd7-d46a-45dc-a190-cd79e6967216.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        2400,
+        1100
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": true,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=hero-racing-turf]"
+    },
+    {
+      "id": "hero-golf",
+      "path": "app/public/images/hero-golf.jpg",
+      "format": "jpg",
+      "bytes": 281554,
+      "sha256": "2648478f018a8ecd247e74a1accfbabec446816040adc59e403a5cfff2190943",
+      "source_generation": "exec-9b403432-33ab-4b7a-9d14-9143ed84090c.png",
+      "native_dimensions": [
+        1847,
+        852
+      ],
+      "export_dimensions": [
+        2400,
+        1100
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": true,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=hero-golf]"
+    },
+    {
+      "id": "hero-darts",
+      "path": "app/public/images/hero-darts.jpg",
+      "format": "jpg",
+      "bytes": 240148,
+      "sha256": "89d39fa0523cc8221b228043fa241ad02943b8541d676a169798a2260eb233cb",
+      "source_generation": "exec-fb47ac2e-7517-4713-af4b-c34a3ebe3537.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        2400,
+        1100
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": true,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos. Darts cluster near the upper triple ring; exact triple 20 cannot be verified on the unnumbered board.",
+      "prompt_reference": "prompts.json assets[id=hero-darts]"
+    },
+    {
+      "id": "hero-icehockey",
+      "path": "app/public/images/hero-icehockey.jpg",
+      "format": "jpg",
+      "bytes": 311664,
+      "sha256": "b1cb22644976e9d02add407bae3ae9317f560f0d2dff6ada3f418a4dbe706121",
+      "source_generation": "exec-e6cec1ad-a8d0-4e90-88fd-6594b5025956.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        2400,
+        1100
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": true,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=hero-icehockey]"
+    },
+    {
+      "id": "hero-rugby",
+      "path": "app/public/images/hero-rugby.jpg",
+      "format": "jpg",
+      "bytes": 318152,
+      "sha256": "a2a596186ef1a005a63ccf95b0456726569da14ad97f786a78920558921717c4",
+      "source_generation": "exec-b0f89319-8040-41d9-991d-87807042c469.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        2400,
+        1100
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": true,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=hero-rugby]"
+    },
+    {
+      "id": "hero-cricket",
+      "path": "app/public/images/hero-cricket.jpg",
+      "format": "jpg",
+      "bytes": 225477,
+      "sha256": "d43c5f7862537525e297db6ee18b71f0dfdfd113e9703b25781bdb0fb964b435",
+      "source_generation": "exec-b604d5ed-6643-467e-a7f1-bd5455e7f411.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        2400,
+        1100
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": true,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=hero-cricket]"
+    },
+    {
+      "id": "promo-predictor",
+      "path": "app/public/images/promo-predictor.jpg",
+      "format": "jpg",
+      "bytes": 83814,
+      "sha256": "4afb8dd3ae4328354dc00cfffa2b6d51173556a157a5f80d9e0fb71c330772c0",
+      "source_generation": "exec-6e652e80-6dd4-47ef-9ab4-82b66b2e84ba.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        1600,
+        640
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": false,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=promo-predictor]"
+    },
+    {
+      "id": "promo-matchday-free-bet",
+      "path": "app/public/images/promo-matchday-free-bet.jpg",
+      "format": "jpg",
+      "bytes": 126047,
+      "sha256": "3cac13ff306554517e952dfa538d0eff995c3ebfd8acf247b68a56745a8c5925",
+      "source_generation": "exec-64e03eba-b056-4e90-a4bd-825a5e703f2b.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        1600,
+        640
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": false,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=promo-matchday-free-bet]"
+    },
+    {
+      "id": "promo-two-up",
+      "path": "app/public/images/promo-two-up.jpg",
+      "format": "jpg",
+      "bytes": 92453,
+      "sha256": "2b338a86de2321402e4462d58469d3af168aafdf659f717277b7f9aee8d6bee0",
+      "source_generation": "exec-be6bd4d0-8e78-4c41-b33b-407cf055fe41.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        1600,
+        640
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": false,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=promo-two-up]"
+    },
+    {
+      "id": "promo-bb-insurance",
+      "path": "app/public/images/promo-bb-insurance.jpg",
+      "format": "jpg",
+      "bytes": 131382,
+      "sha256": "df6d7f3522d2e801f764aac9a15ce8792ad24ef250f4c3f511f77a4ab271743d",
+      "source_generation": "exec-f3af5bf1-9ffb-4bd2-844d-d856c8c06a11.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        1600,
+        640
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": false,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=promo-bb-insurance]"
+    },
+    {
+      "id": "promo-welcome",
+      "path": "app/public/images/promo-welcome.jpg",
+      "format": "jpg",
+      "bytes": 96690,
+      "sha256": "3dbf5917307ac4107403d9939b21d00d83a1c5ed5ea7209f15e5dcc231cf885b",
+      "source_generation": "exec-8114b047-1c81-42c5-9345-ca57a9375de1.png",
+      "native_dimensions": [
+        1774,
+        887
+      ],
+      "export_dimensions": [
+        1600,
+        640
+      ],
+      "export_tool": "macOS sips",
+      "jpeg_quality": 68,
+      "resampled": true,
+      "upscaled": false,
+      "transparent": false,
+      "visual_review": "Final export visually inspected for composition and visible text or logos.",
+      "prompt_reference": "prompts.json assets[id=promo-welcome]"
+    }
+  ]
+}

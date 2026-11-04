@@ -1,0 +1,18 @@
+/* Presentation-only spacing. All product panels keep their existing CSS/tokens. */
+.portfolio-root, .portfolio-stage { width: 100%; height: 100%; }
+.portfolio-focused { height: 100%; overflow: auto; padding: 32px; background: var(--color-canvas); }
+.portfolio-wordmark { max-width: 1180px; margin: 0 auto 32px; }
+.portfolio-focused > :not(.portfolio-wordmark) { max-width: 1180px; margin-inline: auto; }
+.portfolio-builder { display: grid; grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.4fr); gap: 32px; }
+.portfolio-pass { width: min(100%, 440px); }
+.portfolio-live { max-width: 1180px; }
+@media (min-width: 1100px) {
+  .portfolio-live { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 24px; }
+}
+.portfolio-stage[inert] { pointer-events: none; }
+[data-reduced-motion=true] *, [data-reduced-motion=true] *::before, [data-reduced-motion=true] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+@media (max-width: 767px) {
+  .portfolio-focused { padding: 16px; }
+  .portfolio-wordmark { margin-bottom: 16px; }
+  .portfolio-builder { display: flex; flex-direction: column; gap: 16px; }
+}

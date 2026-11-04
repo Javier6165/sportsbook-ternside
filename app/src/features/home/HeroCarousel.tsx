@@ -1,7 +1,8 @@
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { RenderPolicy } from '../../ui/RenderPolicy'
 
 export interface Slide {
   id: string
@@ -24,10 +25,11 @@ export function HeroCarousel({ slides, label }: { slides: Slide[]; label: string
   const [hover, setHover] = useState(false)
   const [paused, setPaused] = useState(false)
   const reduce = useReducedMotion()
+  const policy = useContext(RenderPolicy)
   const n = slides.length
   const t0 = useRef(Date.now())
   const [progress, setProgress] = useState(0)
-  const running = n > 1 && !hover && !paused && !reduce
+  const running = n > 1 && !hover && !paused && !(policy.reducedMotion ?? reduce)
 
   const go = useCallback(
     (to: number, d?: number) => {

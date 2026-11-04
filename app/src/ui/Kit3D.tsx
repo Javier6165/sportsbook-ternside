@@ -1,6 +1,7 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { RenderPolicy } from './RenderPolicy'
 import * as THREE from 'three'
 import type { Crest, Participant } from '../data/catalog'
 
@@ -171,12 +172,6 @@ function kitTexture(c: Crest, kind: Garment, mark: string) {
 }
 
 const pointer = { x: 0, y: 0 }
-if (typeof window !== 'undefined') {
-  window.addEventListener('pointermove', (e) => {
-    pointer.x = (e.clientX / window.innerWidth) * 2 - 1
-    pointer.y = (e.clientY / window.innerHeight) * 2 - 1
-  })
-}
 
 function useKitTexture(team: Participant, kind: Garment) {
   // Prefer a real front-view kit image (./images/kits/<team>.png, from Astra); fall back to a drawn kit.
@@ -250,7 +245,8 @@ export default function Kits3D({ home, away, kind = 'shirt' }: { home: Participa
   const wrap = useRef<HTMLDivElement>(null)
   const hover = useRef(false)
   const [visible, setVisible] = useState(true)
-  const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const policy = useContext(RenderPolicy)
+  const still = policy.reducedMotion ?? (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     const el = wrap.current
     if (!el) return
@@ -261,9 +257,14 @@ export default function Kits3D({ home, away, kind = 'shirt' }: { home: Participa
     const host = el.closest('section') ?? el
     const on = () => (hover.current = true)
     const off = () => (hover.current = false)
+    const move = (e: PointerEvent) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1
+      pointer.y = (e.clientY / window.innerHeight) * 2 - 1
+    }
+    window.addEventListener('pointermove', move)
     host.addEventListener('pointerenter', on)
     host.addEventListener('pointerleave', off)
-    return () => (io.disconnect(), host.removeEventListener('pointerenter', on), host.removeEventListener('pointerleave', off))
+    return () => (io.disconnect(), window.removeEventListener('pointermove', move), host.removeEventListener('pointerenter', on), host.removeEventListener('pointerleave', off))
   }, [])
   if (!home.crest || !away.crest) return null
   return (

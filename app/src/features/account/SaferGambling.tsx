@@ -204,7 +204,7 @@ export function SaferGambling() {
           </div>
           {excl && (
             <div className="mt-3 rounded-[16px] bg-lost p-4 text-[13.5px] text-lost-ink">
-              <b className="font-semibold">Close my account for {excl}?</b> You won’t be able to bet or deposit, and it won’t reopen automatically. {D(s.available).gt(0) && `${fmtMoney(s.available)} will be returned to your demo bank.`}
+              <b className="font-semibold">Close my account for {excl}?</b> You won’t be able to bet or deposit, and it won’t reopen automatically. {D(s.available).gt(0) && `${fmtMoney(s.available)} will be returned to your bank account.`}
               <div className="mt-3 flex gap-2">
                 <button
                   onClick={() => {

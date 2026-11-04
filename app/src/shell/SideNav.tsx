@@ -1,9 +1,10 @@
 import clsx from 'clsx'
-import { ChevronDown, Flame, Gift, PanelLeftClose, PanelLeftOpen, Radio, ShieldCheck, Sparkles } from 'lucide-react'
+import { ChevronDown, Flame, Gift, PanelLeftClose, PanelLeftOpen, Radio, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useSearchParams } from 'react-router'
 import { COMPETITIONS, EVENTS, SPORTS, TEAMS } from '../data/catalog'
+import { RACES } from '../data/racing'
 import { useStore } from '../state/store'
 import { Crest } from '../ui/Crest'
 import { SportIcon } from '../ui/SportIcon'
@@ -84,6 +85,7 @@ export function SideNav() {
         <Item to="/sports?hub=for-you" icon={<Sparkles size={18} />} label="For you" open={open} active={loc.pathname === '/sports' && hub === 'for-you'} />
         <Item to="/sports?hub=popular" icon={<Flame size={18} />} label="Popular" open={open} active={loc.pathname === '/sports' && hub === 'popular'} />
         <Item to="/live" icon={<Radio size={18} />} label="Live now" meta={<span className="text-live">{live}</span>} open={open} />
+        <Item to="/community" icon={<Users size={18} />} label="Community" open={open} active={loc.pathname.startsWith('/community')} />
         <Item to="/promotions" icon={<Gift size={18} />} label="Promotions" meta={activePromos || undefined} open={open} active={loc.pathname.startsWith('/promotions')} />
 
         <Section open={open}>Sports</Section>
@@ -93,7 +95,7 @@ export function SideNav() {
             to={`/sports/${sp.id}`}
             icon={<SportIcon sport={sp.id} size={19} />}
             label={sp.name}
-            meta={EVENTS.filter((e) => e.sport === sp.id).length}
+            meta={sp.id === 'racing' ? RACES.filter((e) => e.status === 'scheduled').length : sp.id === 'golf' ? 1 : EVENTS.filter((e) => e.sport === sp.id).length}
             open={open}
             active={loc.pathname === `/sports/${sp.id}` && !comp}
           />

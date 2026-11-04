@@ -14,7 +14,9 @@ import { LiveNow } from './LiveNow'
 import { EverythingElse, Picks } from './Picks'
 import { TuneSheet } from './TuneSheet'
 import { OffersRow } from './OffersRow'
-import { PopularHub } from './Popular'
+import { PopularHub, SectionTitle } from './Popular'
+import { PickCard } from '../social/Community'
+import { SHARED } from '../../domain/social'
 
 export function Footer() {
   return (
@@ -27,7 +29,7 @@ export function Footer() {
         <Link to="/safer-gambling" className="font-semibold text-ink hover:text-sel-ink">
           Deposit limits
         </Link>
-        <span>Betting rules · RULES-GB-01 rev 0.4</span>
+        <span>Betting rules · RULES-GB-01 rev 0.5</span>
       </div>
       <p className="mt-4 max-w-[640px] leading-relaxed text-muted">
         Ternside is a fictional sportsbook concept by Javier Ortiz, built for a design portfolio. Teams, players, competitions and prices are invented. No real money, accounts or
@@ -48,6 +50,29 @@ function HubSwitch({ hub, onChange }: { hub: 'for-you' | 'popular'; onChange: (h
         </button>
       ))}
     </div>
+  )
+}
+
+/** A light social touch: two picks friends shared, selections only. */
+function FriendsRow() {
+  return (
+    <section aria-labelledby="friends-title" className="mt-14">
+      <SectionTitle
+        id="friends-title"
+        aside={
+          <Link to="/community" className="pb-1 text-[14px] font-semibold text-sel-ink hover:underline">
+            Community
+          </Link>
+        }
+      >
+        From your friends
+      </SectionTitle>
+      <div className="grid gap-3 @tab:grid-cols-2">
+        {SHARED.slice(0, 2).map((p, i) => (
+          <PickCard key={p.from} {...p} i={i} />
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -121,6 +146,7 @@ export function Home() {
           <div className="mx-auto max-w-[1220px] px-4 @tab:px-8">
             {feed.featured.builder && feed.featured.status === 'scheduled' && <BuilderRow ev={feed.featured} />}
             {s.offersOnHome && s.restriction === 'none' && <OffersRow ids={['bb-insurance', 'predictor', 'matchday-free-bet']} />}
+            <FriendsRow />
             <LiveNow mine={feed.liveMine} other={feed.liveOther} />
             <Picks picks={feed.picks} />
             <EverythingElse rest={feed.rest} hidden={feed.hiddenCount} />

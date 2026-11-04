@@ -13,13 +13,16 @@ import { SaferGambling } from './features/account/SaferGambling'
 import { Account } from './features/account/Account'
 import { AccountClosed } from './features/account/AccountClosed'
 import { Predictor, Promotions } from './features/promotions/Promotions'
+import { Community, SharedBet } from './features/social/Community'
 import { DemoFrame } from './presentation/DemoFrame'
 import { AppShell } from './shell/AppShell'
 import { StoreProvider } from './state/store'
 import './data/standings'
+import './data/racing'
+import './data/golf'
 
 /** Route changes fade up softly; the store keeps state, so nothing is lost. */
-function AnimatedRoutes() {
+export function AnimatedRoutes() {
   const loc = useLocation()
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -44,6 +47,8 @@ function AnimatedRoutes() {
               <Route path="/search" element={<div className="mx-auto mt-6 max-w-[640px] overflow-hidden rounded-[28px] bg-surface"><SearchPanel /></div>} />
               <Route path="/safer-gambling" element={<SaferGambling />} />
               <Route path="/promotions" element={<Promotions />} />
+              <Route path="/community" element={<Community />} />
+              <Route path="/share" element={<SharedBet />} />
               <Route path="/promotions/predictor" element={<Predictor />} />
               <Route path="/event/:eventId" element={<EventPage />} />
               <Route path="*" element={<NotFound />} />

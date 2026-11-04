@@ -10,7 +10,7 @@ npm run preview
 
 Node 24 / npm 11. No environment variables, keys or network services.
 
-- `src/data/` fictional catalogue (derived secondary and in-play markets), quote table qv1, market rules, standings and outrights · `src/domain/` money maths (decimal.js, HALF_UP once), Bet Builder evaluation, accumulator rules, promotions and free bets · `src/state/` single reducer store (persisted to `localStorage`) + live price engine
+- `src/data/` fictional catalogue (derived secondary and in-play markets, 9 sports), horse racing cards and results, a golf tournament, quote table qv1, market rules, standings and outrights · `src/domain/` money maths (decimal.js, HALF_UP once), Bet Builder evaluation, accumulator rules, promotions and free bets, system bets, same-game multi pricing, each way, the Ask Ternside engine, history · `src/state/` single reducer store (persisted to `localStorage`) + live price engine
 - `src/shell/` header, rail, betslip, mobile nav · `src/presentation/` Full/Mobile frame (same React tree) and demo controls · `src/ui/` shared pieces (3D kits, match field, modal focus handling)
 
 Identity v2, «Colour of the game»: neutral interface, colour comes from the team kits; the bet is a pass with a perforated tear line. Live has no theme of its own, only a red LIVE badge.
@@ -21,6 +21,6 @@ Identity v2, «Colour of the game»: neutral interface, colour comes from the te
 
 Scripts (need `npm run dev` running; Playwright with Chromium):
 
-- `node scripts/verify.mjs` 37 browser checks: money input, limit wait, live stats, accepted price, accumulator, Full/Mobile, modal focus, reduced motion, free bets, 2 Goals Ahead, opt-in, Predictor, Popular hub, market groups, standings, outrights, scoreboard, My Bets filters, reality check
-- `node scripts/a11y.mjs` axe scan (WCAG 2 A/AA) of 15 routes. Automated only; not a manual audit
+- `node scripts/verify.mjs` 59 browser checks: money input, limit wait, live stats, accepted price, accumulator, Full/Mobile, modal focus, reduced motion, free bets, 2 Goals Ahead, opt-in, Predictor, Popular hub, market groups, standings, outrights, scoreboard, My Bets filters, reality check, system bets, Bet Builder conversion, Ask Ternside, Overview, coupon, Community, racing and each way, golf, partial Cash Out, fractional odds, notifications, search
+- `node scripts/a11y.mjs` axe scan (WCAG 2 A/AA) of 27 routes. Automated only; not a manual audit
 - `node scripts/shot.mjs` / `scene.mjs` screenshot helpers for visual review

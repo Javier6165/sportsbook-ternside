@@ -1,11 +1,15 @@
 import clsx from 'clsx'
-import { ArrowLeft, Check, Copy, HandCoins, Info, Layers } from 'lucide-react'
+import { ArrowLeft, Check, Copy, HandCoins, Info, Layers, ChevronDown, Share2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { EVENT_NOW, eventById, type SportEvent } from '../../data/catalog'
 import { ruleFor } from '../../data/quotes'
 import type { AcceptedBet } from '../../domain/bets'
+import { placeOdds } from '../../domain/eachway'
+import { betTitle, legResult, returnedOf, stakedOf } from '../../domain/bets'
+import { combos } from '../../domain/systems'
+import { shareLink } from '../../domain/social'
 import { D, fmtMoney, fmtOdds } from '../../domain/money'
 import { dayLabel, kickoffTime } from '../../lib/time'
 import { mainPrices, useLiveClock, useLiveEvent, useStore } from '../../state/store'
@@ -43,7 +47,7 @@ function liveReading(ev: SportEvent | undefined, selectionId: string): { text: s
 function useCashOutOffer(bet: AcceptedBet) {
   const { tick } = useLiveClock()
   const ev = eventById(bet.legs[0].eventId)
-  if (bet.status !== 'open' || bet.type === 'acca') return null
+  if (bet.status !== 'open' || bet.type === 'acca' || bet.eachWay) return null // no Cash Out on multis, system or each-way bets
   if (!ev) return null
   let factor = 0.9
   if (ev.status === 'live' && bet.type === 'single') {
@@ -54,34 +58,88 @@ function useCashOutOffer(bet: AcceptedBet) {
   return amount.lt(0.1) ? D('0.10') : amount
 }
 
+/** Every line of a system bet: its selections and what it returned (or could return). */
+function SystemLines({ bet }: { bet: AcceptedBet }) {
+  const [open, setOpen] = useState(false)
+  const sys = bet.system!
+  const lines = bet.settlement?.lines ?? combos(bet.legs.length, sys.sizes).map((c) => ({ legs: c, gross: '' }))
+  const letter = (i: number) => String.fromCharCode(65 + i)
+  const paid = lines.filter((l) => l.gross && l.gross !== '0.00').length
+  return (
+    <div className="mx-6 mb-4 rounded-[18px] border border-line">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between px-4 py-3 text-left text-[13.5px] font-semibold">
+        <span>
+          {sys.lines} lines {bet.settlement ? <span className="font-medium text-secondary">· {paid} paid</span> : <span className="font-medium text-secondary">· {fmtMoney(sys.unit)} each</span>}
+        </span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }}>
+          <ChevronDown size={16} />
+        </motion.span>
+      </button>
+      {open && (
+        <ul className="max-h-[260px] overflow-y-auto border-t border-line px-4 py-2 text-[13px]">
+          {lines.map((l, i) => (
+            <li key={i} className="flex items-center justify-between gap-3 py-1.5">
+              <span className="min-w-0 truncate">
+                <span className="font-semibold">{l.legs.map(letter).join(' + ')}</span>{' '}
+                <span className="text-secondary">{l.legs.length === 1 ? 'single' : l.legs.length === 2 ? 'double' : l.legs.length === 3 ? 'treble' : `${l.legs.length}-fold`}</span>
+              </span>
+              <span className={clsx('font-semibold tnum', l.gross && l.gross !== '0.00' ? 'text-won-ink' : 'text-secondary')}>{l.gross ? (l.gross === '0.00' ? 'Lost' : fmtMoney(l.gross)) : 'Open'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="border-t border-line px-4 py-2.5 text-[11.5px] text-secondary">
+        {bet.legs.map((l, i) => `${letter(i)} = ${l.label}`).join(' · ')}
+      </p>
+    </div>
+  )
+}
+
 function CashOut({ bet }: { bet: AcceptedBet }) {
   const { d } = useStore()
   const { elapsed } = useLiveClock()
-  const offer = useCashOutOffer(bet)
+  const full = useCashOutOffer(bet)
+  const [portion, setPortion] = useState(1)
   const [confirm, setConfirm] = useState<string | null>(null)
   const [changed, setChanged] = useState(false)
   const { s } = useStore()
-  if (!offer) return null
+  if (!full) return null
   if (bet.freeBet) return <section className="rounded-[24px] bg-surface p-5 text-[13.5px] text-secondary"><b className="font-semibold text-ink">Cash Out isn’t available on free bets.</b> This bet settles at the end as normal.</section>
-  const net = offer.minus(bet.stake)
   if (s.pendingOp) return <section className="rounded-[24px] bg-surface p-5 text-[13.5px] text-secondary"><b className="font-semibold text-ink">Cash Out is paused</b> while we check another bet.</section>
+  // Partial Cash Out sells part of the stake at the same rate; at least £1 of stake has to stay on.
+  const options = [0.25, 0.5, 0.75, 1].filter((p) => p === 1 || D(bet.stake).times(1 - p).gte(1))
+  const offer = full.times(portion).toDecimalPlaces(2, 1)
+  const soldStake = D(bet.stake).times(portion).toDecimalPlaces(2)
+  const net = offer.minus(soldStake)
+  const at = () => new Date(Date.parse(EVENT_NOW) + elapsed * 1000).toISOString()
   return (
     <section className="rounded-[24px] bg-surface p-5">
       <div className="flex items-center gap-2">
         <HandCoins size={18} className="text-action" />
         <h3 className="font-display text-[19px] font-[760] tracking-[-0.03em]">Cash Out</h3>
-        <span className="ml-auto text-[12px] text-secondary">Full Cash Out only</span>
+        <span className="ml-auto text-[12px] text-secondary">{options.length > 1 ? 'Full or partial' : 'Full Cash Out only'}</span>
       </div>
-      <p className="mt-2 text-[13.5px] text-secondary">Close this bet now for a fixed amount. The offer moves with the match and can disappear.</p>
+      <p className="mt-2 text-[13.5px] text-secondary">Close all or part of this bet now for a fixed amount. The offer moves with the match and can disappear.</p>
+      {options.length > 1 && !confirm && (
+        <div role="radiogroup" aria-label="How much to cash out" className="mt-4 grid grid-cols-4 gap-1.5 rounded-full bg-chip p-1">
+          {options.map((p) => (
+            <button key={p} role="radio" aria-checked={portion === p} onClick={() => setPortion(p)} className={clsx('h-10 rounded-full text-[13px] font-semibold', portion === p ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(16,24,43,.14)]' : 'text-secondary')}>
+              {p === 1 ? 'All' : `${p * 100}%`}
+            </button>
+          ))}
+        </div>
+      )}
       <AnimatePresence mode="wait">
         {confirm ? (
           <motion.div key="confirm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 rounded-[18px] bg-chip p-4">
             {changed && <div className="mb-2 rounded-[12px] bg-warn px-3 py-2 text-[12.5px] font-medium text-warn-ink">The offer changed. Check the new amount before confirming.</div>}
-            <div className="font-display text-[20px] font-[760] tracking-[-0.03em]">Cash Out {fmtMoney(confirm)}?</div>
+            <div className="font-display text-[20px] font-[760] tracking-[-0.03em]">
+              {portion === 1 ? 'Cash Out' : `Cash Out ${portion * 100}%:`} {fmtMoney(confirm)}?
+            </div>
             <p className="mt-1 text-[13px] text-secondary">
-              Your bet closes now. On a {fmtMoney(bet.stake)} stake that’s{' '}
-              <b className={clsx('font-semibold', D(confirm).minus(bet.stake).lt(0) ? 'text-lost-ink' : 'text-won-ink')}>
-                {D(confirm).minus(bet.stake).lt(0) ? `${fmtMoney(D(confirm).minus(bet.stake).abs())} net loss` : `${fmtMoney(D(confirm).minus(bet.stake))} net profit`}
+              {portion === 1 ? 'Your bet closes now.' : `${fmtMoney(soldStake)} of your stake closes now; ${fmtMoney(D(bet.stake).minus(soldStake))} stays on at ${fmtOdds(bet.odds)}.`} On that {fmtMoney(soldStake)} it’s{' '}
+              <b className={clsx('font-semibold', D(confirm).minus(soldStake).lt(0) ? 'text-lost-ink' : 'text-won-ink')}>
+                {D(confirm).minus(soldStake).lt(0) ? `${fmtMoney(D(confirm).minus(soldStake).abs())} net loss` : `${fmtMoney(D(confirm).minus(soldStake))} net profit`}
               </b>
               . It’s not the same as withdrawing funds.
             </p>
@@ -96,7 +154,9 @@ function CashOut({ bet }: { bet: AcceptedBet }) {
                     setConfirm(offer.toFixed(2))
                     return
                   }
-                  d({ type: 'cashOut', betId: bet.id, amount: confirm, at: new Date(Date.parse(EVENT_NOW) + elapsed * 1000).toISOString() })
+                  d({ type: 'cashOut', betId: bet.id, amount: confirm, at: at(), portion: portion === 1 ? undefined : portion })
+                  setConfirm(null)
+                  setPortion(1)
                 }}
                 className="h-11 rounded-[14px] bg-ink text-[14px] font-semibold text-white"
               >
@@ -112,22 +172,35 @@ function CashOut({ bet }: { bet: AcceptedBet }) {
               setChanged(false)
               setConfirm(offer.toFixed(2))
             }}
-            className="mt-4 flex h-14 w-full items-center justify-between rounded-[18px] bg-chip px-5 hover:bg-chip-hover"
+            className="mt-3 flex h-14 w-full items-center justify-between rounded-[18px] bg-chip px-5 hover:bg-chip-hover"
           >
-            <span className="text-[14px] font-semibold">Cash Out</span>
+            <span className="text-[14px] font-semibold">{portion === 1 ? 'Cash Out' : `Cash Out ${portion * 100}%`}</span>
             <span className="text-right">
               <span className="block font-display text-[22px] leading-none font-[780] tracking-[-0.03em] tnum">{fmtMoney(offer)}</span>
-              <span className={clsx('text-[11.5px] font-semibold', net.lt(0) ? 'text-lost-ink' : 'text-won-ink')}>{net.lt(0) ? `${fmtMoney(net.abs())} below stake` : `${fmtMoney(net)} above stake`}</span>
+              <span className={clsx('text-[11.5px] font-semibold', net.lt(0) ? 'text-lost-ink' : 'text-won-ink')}>{net.lt(0) ? `${fmtMoney(net.abs())} below that stake` : `${fmtMoney(net)} above that stake`}</span>
             </span>
           </motion.button>
         )}
       </AnimatePresence>
+      {bet.partials && bet.partials.length > 0 && (
+        <ul className="mt-3 space-y-1 text-[12.5px] text-secondary">
+          {bet.partials.map((p, i) => (
+            <li key={i}>
+              Cashed out {fmtMoney(p.amount)} for {fmtMoney(p.stake)} of stake · {fmtTime(p.at)}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
 
 function Receipt({ bet }: { bet: AcceptedBet }) {
   const [copied, setCopied] = useState(false)
+  const [shared, setShared] = useState(false)
+  const ev0 = eventById(bet.legs[0].eventId)
+  // Only selections still on offer pre-match can be shared; amounts never are.
+  const shareable = bet.type !== 'acca' && !!ev0 && ev0.status === 'scheduled' && !ev0.outright && !ev0.race
   const rows = [
     ['Receipt', bet.id],
     ['Placed', fmtTime(bet.placedAt)],
@@ -151,6 +224,20 @@ function Receipt({ bet }: { bet: AcceptedBet }) {
           {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy ID'}
         </button>
       </div>
+      {shareable && (
+        <button
+          onClick={() => {
+            const url = `${location.origin}${location.pathname}${shareLink(bet.legs[0].eventId, bet.type === 'builder' ? 'builder' : 'single', bet.legs.map((l) => ({ marketId: ev0!.markets.find((m) => m.name === l.marketName)?.id ?? '', selectionId: l.selectionId })))}`
+            navigator.clipboard?.writeText(url).catch(() => {})
+            setShared(true)
+            setTimeout(() => setShared(false), 2600)
+          }}
+          className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-sel text-[13.5px] font-semibold text-sel-ink hover:brightness-95"
+          aria-live="polite"
+        >
+          {shared ? <Check size={15} /> : <Share2 size={15} />} {shared ? 'Link copied — selections only, never your stake' : 'Share selections'}
+        </button>
+      )}
       <dl className="mt-3">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between border-t border-line py-2.5 text-[13.5px] first:border-t-0">
@@ -173,9 +260,9 @@ export function BetDetail() {
   const [rulesOpen, setRulesOpen] = useState(false)
   if (!bet) return <NotFound what="bet" />
 
-  const title = bet.type === 'acca' ? `${bet.legs.length}-fold accumulator` : bet.type === 'builder' ? 'Bet Builder' : bet.legs[0].label
+  const title = betTitle(bet)
   const gross = bet.settlement ? D(bet.settlement.gross) : null
-  const net = gross ? (bet.freeBet ? gross : gross.minus(bet.stake)) : null
+  const net = gross ? returnedOf(bet).minus(stakedOf(bet)) : null
   const chip = STATUS_CHIP[bet.status]
   const live = ev?.status === 'live'
   const labels = Object.fromEntries(bet.legs.map((l) => [l.selectionId, l.label]))
@@ -196,11 +283,13 @@ export function BetDetail() {
             </div>
             {ev && bet.type !== 'acca' && (
               <div className="mt-5 flex items-center gap-4">
-                {!ev.outright && <Crest team={ev.home} size={40} />}
+                {!ev.outright && !ev.race && <Crest team={ev.home} size={40} />}
                 <div className="min-w-0 flex-1">
                   <div className="font-display text-[30px] leading-none font-[800] tracking-[-0.045em] @tab:text-[40px]">{title}</div>
                   <div className="mt-1.5 text-[13px] text-white/75">
-                    {ev.outright ? (
+                    {ev.race ? (
+                      `${ev.race.name} · ${ev.race.distance}${bet.status === 'open' ? ` · off ${kickoffTime(ev.startsAt)}` : ' · result official'}`
+                    ) : ev.outright ? (
                       'Outright · settles when the competition is decided'
                     ) : live ? (
                       <span className="flex items-center gap-2"><LiveBadge tone="solid" clock={ev.sport === 'football' ? `${minute}'` : ev.live!.period} /><span className="font-display text-[18px] font-[800] text-white tnum">{ev.live!.score[0]}<span className="mx-[0.14em] opacity-60">–</span>{ev.live!.score[1]}</span></span>
@@ -211,7 +300,7 @@ export function BetDetail() {
                     )}
                   </div>
                 </div>
-                {!ev.outright && <Crest team={ev.away} size={40} />}
+                {!ev.outright && !ev.race && <Crest team={ev.away} size={40} />}
               </div>
             )}
             {bet.type === 'acca' && <div className="mt-5 font-display text-[34px] leading-none font-[800] tracking-[-0.045em]">{title}</div>}
@@ -219,7 +308,7 @@ export function BetDetail() {
 
           <ol className="px-6 pt-5">
             {bet.legs.map((l, i) => {
-              const res = bet.settlement?.legResults?.[l.selectionId]
+              const res = legResult(bet, l)
               const reading = !res && bet.status === 'open' ? liveReading(eventById(l.eventId), l.selectionId) : null
               return (
                 <li key={l.eventId + l.selectionId} className="relative flex gap-3 pb-5 last:pb-2">
@@ -229,7 +318,7 @@ export function BetDetail() {
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <span className={clsx('text-[16px] font-semibold', res === 'void' && 'text-void-ink line-through')}>{l.label}</span>
                       {res ? (
-                        <span className={clsx('text-[12.5px] font-semibold', res === 'won' ? 'text-won-ink' : res === 'lost' ? 'text-lost-ink' : 'text-void-ink')}>{res === 'void' ? 'Void — removed' : res === 'won' ? 'Won' : 'Lost'}</span>
+                        <span className={clsx('text-[12.5px] font-semibold', res === 'won' ? 'text-won-ink' : res === 'lost' ? 'text-lost-ink' : 'text-void-ink')}>{res === 'void' ? 'Void — removed' : bet.settlement?.position && bet.settlement.position > 1 ? `Finished ${['', '1st', '2nd', '3rd', '4th'][bet.settlement.position] ?? `${bet.settlement.position}th`} · placed` : res === 'won' ? 'Won' : 'Lost'}</span>
                       ) : reading ? (
                         <span className={clsx('text-[12.5px] font-semibold', reading.tone === 'good' ? 'text-won-ink' : reading.tone === 'bad' ? 'text-lost-ink' : reading.tone === 'warn' ? 'text-warn-ink' : 'text-secondary')}>{reading.text}</span>
                       ) : (
@@ -241,6 +330,11 @@ export function BetDetail() {
                       {l.marketName} · {l.period}
                       {bet.type !== 'builder' && ` · ${fmtOdds(l.odds)}`}
                     </span>
+                    {bet.eachWay && (
+                      <span className="mt-2 block rounded-[12px] bg-chip px-3 py-2 text-[12.5px] leading-snug text-secondary">
+                        <b className="font-semibold text-ink">Each way · {bet.eachWay.num}/{bet.eachWay.den} odds · {bet.eachWay.places} places.</b> Two bets of {fmtMoney(bet.eachWay.unit)}: one to win at {fmtOdds(l.odds)}, one to finish in the first {bet.eachWay.places} at {fmtOdds(placeOdds(l.odds, bet.eachWay).toDecimalPlaces(2).toFixed(2))}.
+                      </span>
+                    )}
                   </span>
                 </li>
               )
@@ -265,9 +359,9 @@ export function BetDetail() {
                   {[...new Set(bet.legs.map((l) => l.marketName))].map((mn) => {
                     const leg = bet.legs.find((l) => l.marketName === mn)!
                     const mk = eventById(leg.eventId)?.markets.find((m) => m.name === mn)
-                    return <li key={mn}>· {ruleFor(mk?.id ?? '', eventById(leg.eventId)?.sport ?? 'football')}</li>
+                    return <li key={mn}>· {mk?.rule ?? ruleFor(mk?.id ?? '', eventById(leg.eventId)?.sport ?? 'football')}</li>
                   })}
-                  <li>· Live scores are observations. Nothing is paid until the official result.</li>
+                  <li>· {ev?.race ? 'Settled on the official result, after the weigh-in.' : 'Live scores are observations. Nothing is paid until the official result.'}</li>
                 </motion.ul>
               )}
             </AnimatePresence>
@@ -279,13 +373,15 @@ export function BetDetail() {
             <div>
               {bet.freeBet ? 'Free bet · not returned' : 'Stake'}
               <div className="font-display text-[26px] font-[780] tracking-[-0.03em] text-ink tnum">{fmtMoney(bet.stake)}</div>
+              {bet.system && <div className="tnum">{fmtMoney(bet.system.unit)} × {bet.system.lines} lines</div>}
             </div>
             <div className="text-right">
-              {bet.status === 'open' ? (bet.freeBet ? 'Potential return' : 'Potential return · includes stake') : bet.status === 'cashed_out' ? 'Cashed out for' : 'Returned'}
+              {bet.status === 'open' ? (bet.system ? 'Up to · if every line wins' : bet.freeBet ? 'Potential return' : 'Potential return · includes stake') : bet.status === 'cashed_out' ? 'Cashed out for' : 'Returned'}
               <div className={clsx('font-display text-[26px] font-[780] tracking-[-0.03em] tnum', bet.status === 'won' ? 'text-won-ink' : 'text-ink')}>{fmtMoney(gross ?? bet.potentialReturn)}</div>
               {net && <div className="font-semibold">{net.isZero() ? 'Net £0.00' : net.gt(0) ? `+${fmtMoney(net)} net profit` : `${fmtMoney(net.abs())} net loss`}</div>}
             </div>
           </div>
+          {bet.system && <SystemLines bet={bet} />}
           {bet.settlement && (
             <div className={clsx('mx-6 mb-6 rounded-[18px] p-4 text-[13.5px]', bet.status === 'won' ? 'bg-won text-won-ink' : bet.status === 'lost' ? 'bg-lost text-lost-ink' : bet.status === 'void' ? 'bg-void text-void-ink' : 'bg-sel text-sel-ink')}>
               <div className="font-semibold">{bet.settlement.reason}</div>

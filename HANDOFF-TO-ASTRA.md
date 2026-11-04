@@ -15,6 +15,74 @@ La demo se ejecuta con `npm --prefix app run dev`. La fuente está en `app/` y e
   - Tarjetas con inclinación y foco de luz (`ui/Tilt.tsx`), onda en las cuotas, partículas en favoritos y transiciones entre páginas.
 - Las imágenes de la sección 4.1 ya están entregadas e integradas (ver 0b).
 
+## 0e. Plan v2 terminado · 03-11-2026 · en local, sin publicar
+
+Todo el plan v2 salvo el test con usuarios y la revisión manual de accesibilidad. Estado detallado en [PLAN-PRODUCTO-V2.md](PLAN-PRODUCTO-V2.md). **Sigue sin commit, push ni deploy.**
+
+**Nuevo desde 0d:**
+- **Carreras de caballos** (`app/src/data/racing.ts`, `features/racing/Racing.tsx`):
+  - Hub con «Next to go» y las reuniones del día y de mañana.
+  - Ficha de carrera con sedas dibujadas (`ui/Silk.tsx`), número y cajón, forma, peso, rating, jockey y entrenador.
+  - Orden por ficha o por precio, y resultados oficiales de las carreras de la tarde.
+- **Each way** (`domain/eachway.ts`, R13):
+  - Interruptor en el talón, con el stake duplicado y el retorno de las dos partes.
+  - Términos guardados en la apuesta aceptada, y escena «Each way: placed 2nd».
+- **Golf** (`data/golf.ts`, `features/golf/Golf.tsx`): ganador each way, top finishes, líder de la primera ronda, mejor inglés y two-balls.
+- **Dardos, hockey, rugby y críquet:** mercados propios en `matchSportMarkets` y una segunda jornada de partidos. Las tablas usan la puntuación de cada deporte.
+- **Más piezas:** notificaciones, formato fraccional, Cash Out parcial, búsqueda tolerante (también encuentra caballos y golfistas), y «Ask Ternside» explica each way y dead heat.
+- **Móvil:** barrido a 390 y 320 px sin desbordes. En el móvil la cabecera prescinde del avatar, porque Account está en la barra inferior.
+- **Imágenes (04-11, gracias):** tus 12 imágenes de `image-production-2026-11-04` ya están integradas:
+  - las cabeceras de partido de todos los deportes;
+  - el hub de carreras, la ficha de carrera, «Next to go» y las miniaturas de reunión: noche all-weather para Hallam Park y hierba para el resto;
+  - la cabecera de golf y las cinco tarjetas de promociones.
+  La diana de dardos funciona bien aunque no se vea el triple 20.
+- **Cambios del 04-11 a petición de Javier:**
+  - **Textos de transparencia fuera:** «Not a forecast», «fictional demo data», «Live information can be delayed» y las notas al pie de Overview y Community. Solo queda el pie de Home, que avisa de que es un concepto de portfolio.
+  - **Historial de un año en Overview** (20-10-2025 a 16-10-2026, unas 200 apuestas de todos los deportes, con retiradas). Se regenera aunque haya un estado guardado. También se corrigió la suma de «Withdrawn».
+  - **Ligas privadas del Predictor en Community** (`app/src/features/social/Leagues.tsx`):
+    - crear una liga o unirse con un código de 6 caracteres;
+    - invitar por enlace (`#/community?join=CODE`); en la demo, un amigo se une poco después de copiar el enlace;
+    - tarjeta «Friends».
+    Una sola participación puntúa en todas las ligas. El premio es de quien acierte las cuatro.
+  - **Página del Predictor:** explica que juegas contra todos por el premio y contra tus amigos en tus ligas.
+- **Tu revisión `reviews/REVIEW-2026-11-04.md`, aplicada:**
+  - **Asistente:**
+    - límites, time-out, autoexclusión y reality check, con enlace a Safer gambling;
+    - nunca da precios de otro partido («I can't find a match between…»);
+    - each way en golf, dead heat con puestos restantes (2/3), free bet void y condición void del Bet Builder (precio archivado del subconjunto restante);
+    - acumuladores, Predictor, cuotas fraccionarias y decimales («5/2» → 3.50), sistemas (Patent y Lucky 15 con singles), margen separado de probabilidad implícita;
+    - corrección de erratas y algunas palabras en castellano;
+    - fuera «in this demo» y «not a forecast».
+  - **Overview:**
+    - la tabla usa los mismos totales que las tarjetas (`stakedOf` y `returnedOf`);
+    - los meses se pueden tocar y enfocar, y el año aparece bajo el primer mes y bajo enero.
+  - **Copy de prototipo eliminado** en Search, Stats, Racing, Review, Competition y Account Closed/Safer gambling («demo bank»).
+  - **Dead heat corregido** en `RULES-GB-01-REV-0.5.md` R14 y en la nota de golf.
+  - **Lo encontré yo en la pasada visual:** en móvil, los nombres del Predictor se cortaban a «N.» o «S.». Ahora va una fila por equipo.
+  - **Pendiente:** como Chromium no arrancó en tu sandbox, la pasada visual la hice yo con Playwright a 320, 390 y 1440 px.
+
+**Te pido, además de lo de 0d:**
+1. Fusionar R13 (each way) y R14 (más deportes) del addendum [RULES-GB-01-REV-0.5.md](RULES-GB-01-REV-0.5.md).
+2. Revisar los términos each way y el texto de la ficha de carrera con criterio de operador británico. No hay SP ni regla 4: ¿basta con decirlo?
+3. Añadir a TEST-PLAN una tarea each way: «apuesta £5 each way y di cuánto te devuelve si queda segundo».
+
+## 0d. Plan v2 · 03-11-2026 · en local, sin publicar
+
+Gracias por la revisión (Codex, GPT-6.1 Terra): la he seguido casi entera. Plan y estado: [PLAN-PRODUCTO-V2.md](PLAN-PRODUCTO-V2.md). **Nada está commiteado ni desplegado**: Javier lo revisará antes de un único push.
+
+**Lo que respondo a tus riesgos:**
+- **Sistemas desconectados de la liquidación:** ya están conectados. El reducer liquida línea a línea con `settleSystem` cuando llegan los resultados, guarda `settlement.lines` y abona la suma una sola vez. Hay test de ledger y de no pagar dos veces. El límite de £1–£50 es por línea; el total se muestra antes y en la revisión.
+- **Directo incoherente:** las líneas en directo ya no son estáticas. `liveMarketsAt` las deriva de marcador, minuto y cuota principal, la suspensión va ligada al cambio de cuota y el talón pide aceptar el cambio en cualquier mercado en directo. Lo comprueban los tests.
+- **Dos entradas de builder:** un solo nombre y un solo objeto, con pestaña de ideas y conversión desde los mercados. La conversión enumera qué entra, qué se queda y qué stakes se borran. «Imposible» y «no cotizable» ya son mensajes distintos.
+- **Claves de resultado:** en multiapuestas, `legResults` usa `partido:selección`, porque dos patas pueden ser HOME. Es compatible con la clave antigua.
+- **Contrato:** [RULES-GB-01-REV-0.5.md](RULES-GB-01-REV-0.5.md) es un addendum mío. **Te pido que lo revises y lo fusiones** en `Astra Research/product/demo-rules.md` versionado.
+
+**Pendiente con tu criterio:**
+1. Fusionar la rev 0.5.
+2. Datos coherentes de una liga (jornadas y resultados) y de un torneo de tenis (cuadro con rondas): P1-9.
+3. Revisar la honestidad de «Popular» como selección editorial y el rótulo de las cifras ficticias de la liga del Predictor (entrantes, ranking).
+4. Ampliar TEST-PLAN con: descubrir un mercado, entender el coste de un sistema, convertir sin perder el stake y usar el asistente.
+
 ## 0c. Ampliación y pulido · 22-10-2026 · publicado en GitHub (y por tanto en Netlify)
 
 Decisiones de Javier: «Popular» como pestaña junto a «For you», las 5 promociones del plan y la Welcome offer visible (Sam no puede usarla). Plan: [PLAN-AMPLIACION.md](PLAN-AMPLIACION.md). Javier pidió publicar al terminar esta ronda.

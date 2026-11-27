@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../state/store'
 import { Wordmark } from '../ui/Wordmark'
 import { DemoControls } from './DemoControls'
+import { useStudyLinks } from './study'
 
 const PHONE_W = 390
 const PHONE_H = 844
@@ -117,9 +118,11 @@ export function DemoFrame({ children }: { children: ReactNode }) {
   const { s, d } = useStore()
   const win = useWindow()
   const realMobile = win.w < 760
-  const mobile = !realMobile && s.view === 'mobile'
   const k = Math.min(1, (win.h - 48) / (PHONE_H + BEZEL * 2), (win.w - 48) / (PHONE_W + BEZEL * 2))
   const [scenes, setScenes] = useState(false)
+  // Study participants see only the sportsbook: no Demo tools, no device frame.
+  const study = useStudyLinks()
+  const mobile = !study && !realMobile && s.view === 'mobile'
   const setView = (m: boolean) => d({ type: 'view', view: m ? 'mobile' : 'full' })
 
   return (
@@ -156,7 +159,7 @@ export function DemoFrame({ children }: { children: ReactNode }) {
       </motion.div>
 
       {/* Presentation controls — outside the sportsbook UI */}
-      {!realMobile && (
+      {!realMobile && !study && (
         <div className={clsx('on-dark absolute z-[100]', mobile ? 'top-1/2 left-[max(24px,calc(50%-560px))] w-[280px] -translate-y-1/2' : 'bottom-5 transition-[left] duration-300')} style={mobile ? undefined : { left: 16, bottom: win.w < 1056 ? 20 : 76 }}>
           {mobile ? (
             <motion.div initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} className="hidden text-white min-[1120px]:block">
@@ -187,14 +190,14 @@ export function DemoFrame({ children }: { children: ReactNode }) {
       )}
 
       {/* Mobile preview on wide screens: scenes sit beside the phone */}
-      {mobile && win.w >= 1120 && (
+      {mobile && !study && win.w >= 1120 && (
         <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} className="absolute top-1/2 right-[max(24px,calc(50%-580px))] z-[100] w-[320px] -translate-y-1/2">
           <DemoControls inline />
         </motion.div>
       )}
 
       {/* Real phones: a small tab opens the same controls as a sheet */}
-      {realMobile && (
+      {realMobile && !study && (
         <>
           <button
             onClick={() => setScenes(true)}
